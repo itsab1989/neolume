@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.24] - 2026-12-03
+
+### Fixed
+- **No faint box left over in the player.** If a "new on your server" notice was just fading out on the home screen
+  while you started a movie or an episode, a very faint copy of it could stay in the top right corner of the player –
+  right under the clock – on some older TVs, and stayed there until you left the player. The notice is now fully hidden
+  once it has faded out, so nothing remains on screen. The next notice appears as usual.
+
+If the player now looks a little cleaner, you're welcome to buy me a coffee on [Ko-fi](https://ko-fi.com/itsab1989) –
+entirely optional. ☕
+
 ## [1.0.23] - 2026-11-10
 
 ### Changed

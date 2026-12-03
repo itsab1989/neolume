@@ -59,6 +59,7 @@
     U.setText(hdT, m.head || ''); U.setText(lnT, m.line || '');
     U.cls(box, 'one', !m.head);
     state = 'prep';
+    B.el.style.visibility = '';                                   // nach der letzten Blende verborgen (B.hide), jetzt wieder zeichnen
     U.raf(function () { U.raf(function () {
       if (state !== 'prep') return;
       state = 'on'; U.cls(B.el, 'on', true);
@@ -86,7 +87,9 @@
     var was = state;
     state = 'fade'; U.cls(B.el, 'on', false);
     if (offT) clearTimeout(offT);
-    offT = setTimeout(function () { offT = 0; state = 'off'; arm(); }, was === 'prep' ? 0 : 450);   // Blende 400 ms
+    /* Nutzerbefund 03.12.2026 (wie Player 07.11.): am TV 2014 endete die Blende beim Player-Start teils nicht genau bei 0 – der
+     * Hinweis blieb oben rechts unter der Uhr ganz schwach stehen. Nach der Blende die Huelle zusaetzlich verbergen. */
+    offT = setTimeout(function () { offT = 0; state = 'off'; if (B.el) B.el.style.visibility = 'hidden'; arm(); }, was === 'prep' ? 0 : 450);   // Blende 400 ms
   };
   B.visible = function () { return state === 'on' || state === 'prep'; };
   B.pending = function () { return msgs.length + queue.length; };

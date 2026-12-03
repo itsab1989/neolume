@@ -167,3 +167,24 @@ test('Netz: im Video nur mit Erlaubnis und ruhigem Bild; Anfrage wartet sonst', 
   assert.ok(N.newWatch.playTick(), 'Takt im Video fragt nach (Alter unbekannt)');
   eq(added, ['news-play']);
 });
+
+test('Hinweis-Huelle: nach der Blende verborgen (visibility hidden), beim naechsten Zeigen wieder sichtbar (Nutzerbefund TV 03.12.2026)', function () {
+  function node() { return { style: {}, className: '', children: [], appendChild: function (c) { this.children.push(c); return c; }, setAttribute: function () {} }; }
+  var ctx = H.load({ fakeTimers: true, globals: { document: { createTextNode: function (t) { return { nodeValue: t }; }, createElement: node } } }), N = ctx.N, T = ctx.timers;
+  N.i18n.set('de');
+  N.util.el = function (tag, cls, parent) { var e = node(); e.className = cls || ''; if (parent) parent.appendChild(e); return e; };
+  N.ui.icon = function () { return node(); }; N.ui.setIcon = function () {};
+  N.util.raf = function (fn) { return setTimeout(fn, 16); };
+  var B = N.ui.news, root = node();
+  B.init(root);
+  N.router.top = function () { return { news: 'home' }; };
+  B.post({ key: 'x', head: 'Neu', line: 'Ein Titel' });
+  T.tick(3000);
+  assert.ok(B.visible(), 'Hinweis gezeigt');
+  assert.strictEqual(B.el.style.visibility, '', 'beim Zeigen sichtbar');
+  B.hide(); T.tick(460);
+  assert.strictEqual(B.el.style.visibility, 'hidden', 'nach der Blende verborgen – keine Reste, falls die Deckkraft am TV nicht ganz 0 erreicht');
+  B.post({ key: 'y', head: 'Neu', line: 'Noch ein Titel' });
+  T.tick(3000);
+  assert.ok(B.visible()); assert.strictEqual(B.el.style.visibility, '', 'naechster Hinweis wieder sichtbar');
+});
