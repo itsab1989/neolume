@@ -13,6 +13,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   right under the clock – on some older TVs, and stayed there until you left the player. The notice is now fully hidden
   once it has faded out, so nothing remains on screen. The next notice appears as usual.
 
+### Changed
+- **Android TV: please reinstall once.** The Android TV app is now signed with a new key. Android only installs an
+  update that carries the same signature as the app on the TV, so uninstall the app once and install the new
+  `android-tv.apk` like the first time, then sign in again with the code on the screen. Everything on your Plex server
+  stays as it is, and later updates arrive as usual again.
+- **Mac: new certificate.** The Mac app is signed with a new certificate; macOS or a firewall app may ask once when you
+  open it – choose "Allow". Your sign-in stays.
+
 If the player now looks a little cleaner, you're welcome to buy me a coffee on [Ko-fi](https://ko-fi.com/itsab1989) –
 entirely optional. ☕
 
