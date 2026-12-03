@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.25] - 2026-12-03
+
+### Fixed
+- **No more pauses to reload in converted movies.** When your server has to convert a movie for the TV (for example
+  HEVC/H.265 files, which older TVs can't play over the network, or movies with burned-in subtitles), Plex ignored the
+  quality limit from the app and always converted at about 20 Mbit/s. Older TVs can't take in that much data for long, so
+  playback stopped every minute or two to reload for a few seconds. The app now tells the server the limit in a way it
+  respects, so the setting **"Quality limit at home"** – and the quality you pick in the player menu – really applies
+  when converting.
+- **Small files are no longer blown up.** When converting, the app now asks for at most twice the bitrate of the file
+  itself (never below 4 Mbit/s). A small 1080p file stays sharp, but no longer turns into a stream five times its size.
+  Your quality setting still applies as the upper limit.
+
+If your movies now play through without a break, you're welcome to buy me a coffee on
+[Ko-fi](https://ko-fi.com/itsab1989) – entirely optional. ☕
+
 ## [1.0.24] - 2026-12-03
 
 ### Fixed

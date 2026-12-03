@@ -50,6 +50,7 @@
    * schon in der Decision (der Server wandelt dann nur um, wenn die Datei darueber liegt). Einstellungen "Qualitaet ueber das
    * Internet" (o.qWan, Standard 8 = REMOTE wie seit TV-Test 1.0.4) und "Qualitaet ueber Mobilfunk" (o.qCell, Standard 4); es gilt
    * die niedrigste Grenze (auch "beim Umwandeln"); 8 Mbit/s uebers Internet mit 1080p wie bisher. */
+  var SRC_MIN = 4000;   // untere Grenze der Dateiraten-Begrenzung beim Umwandeln (D.srcCap)
   var REMOTE = [8000, '1920x1080'];
   var QWAN = { '80': QUAL['80'], '40': QUAL['40'], '20': QUAL['20'], '12': QUAL['12'], '8': REMOTE, '4': QUAL['4'] };
   var IMG_SUBS = { pgs: 1, hdmv_pgs: 1, vobsub: 1, dvd_subtitle: 1, dvb_subtitle: 1, dvdsub: 1 };
@@ -123,7 +124,18 @@
      * darunter ggf. Internet und Mobilfunk */
     cap: function (o) {
       var qq = step(o.quality, QUAL['12']) || D.origCap(o.vcodec);
-      return o.wan || o.cell ? lower(qq, D.limit(U.extend(U.extend({}, o), { quality: ORIG }))) : qq;
+      if (o.wan || o.cell) qq = lower(qq, D.limit(U.extend(U.extend({}, o), { quality: ORIG })));
+      return D.srcCap(qq, o.srcKbps);
+    },
+    /* Nutzerbefund 03.12.2026 (Film in HEVC 1080p mit 2,8 Mbit/s): der Server fuellt die Grenze beim Umwandeln voll aus
+     * (Hardware-Encoder) – 12 Mbit/s H.264 fuer eine 2,8-Mbit/s-Datei; der TV 2014 lud dabei trotz vollem Server-Vorrat immer
+     * wieder nach. Deshalb beim Umwandeln hoechstens das Doppelte der Dateirate (H.264 braucht fuer dasselbe Bild etwa 1,5–2x
+     * HEVC), mindestens SRC_MIN, auf volle Mbit/s aufgerundet; Aufloesung bleibt. Dateirate unbekannt (0) -> unveraendert. */
+    srcCap: function (qq, src) {
+      src = Number(src) || 0;
+      if (!qq || src <= 0) return qq;
+      var k = Math.max(SRC_MIN, Math.ceil(src * 2 / 1000) * 1000);   // volle Mbit/s (Anzeige im INFO-Fenster)
+      return k < qq[0] ? [k, qq[1]] : qq;
     },
     decisionUrl: function (base, o) { return base + '/video/:/transcode/universal/decision?' + U.qs(D.query(o)); },
     startUrl: function (base, o) {

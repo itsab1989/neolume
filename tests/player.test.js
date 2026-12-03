@@ -226,14 +226,21 @@ test('SRT: parsen, Tags entfernen, Cue finden', function () {
 /* ---------- Ablaufsteuerung ---------- */
 function rig(opts) {
   opts = opts || {};
-  var calls = [], writes = [], gets = [];
+  var calls = [], writes = [], gets = [], decN = 0, lastDec = null;
   var sef = { exec: function (n, a) { calls.push(a === undefined ? n : n + ':' + a); return opts.jumpRet !== undefined && /^Jump/.test(n) ? opts.jumpRet : 1; } };
   var meta = opts.meta || 'meta-direct.json', dec = opts.dec || 'decision-direct.json';
   var deps = {
     sef: sef, base: 'http://pms', token: 'TOK', clientId: 'CID', threshold: 0.9, wan: !!opts.wan, wanDirect: !!opts.wanDirect, cell: !!opts.cell,
     timers: { now: T.now, set: T.setTimeout, clear: T.clearTimeout },
     cfg: { directPlay: true, quality: '12', qualityRemote: opts.qWan, qualityCell: opts.qCell, ass: 'burn', audioLang: 'server', subs: 'server', subLang: 'de', anime: false, rememberTracks: false },
-    get: function (path, q, o, cb) { gets.push({ path: path, q: q }); cb(null, /decision/.test(path) ? S(opts.decs ? opts.decs[gets.length - 2] : dec) : opts.metaJson || S(meta)); },
+    // Decision-Wiederholung mit Grenze (gleiche Sitzung, vor dem Start der Umwandlung) bekommt dieselbe Antwort und verbraucht keine
+    get: function (path, q, o, cb) {
+      gets.push({ path: path, q: q });
+      if (!/decision/.test(path)) return cb(null, opts.metaJson || S(meta));
+      if (lastDec && lastDec.s === q.session) return cb(null, lastDec.j);
+      lastDec = { s: q.session, j: S(opts.decs ? opts.decs[decN++] : dec) };
+      cb(null, lastDec.j);
+    },
     write: function (m, path, q, cb) { writes.push(m + ' ' + path + (q.state ? ' ' + q.state : '')); cb(null, ''); }
   };
   var p = new N.Playback(deps, { rk: '2345', off: opts.off || 0 }), ev = [];
@@ -336,6 +343,25 @@ test('Qualitaet ueber das Internet / ueber Mobilfunk (PLAY-36): Standard 8 = bis
   q = r.gets[1].q;
   assert.strictEqual(q.directPlay, 1); assert.strictEqual(q.location, 'lan'); assert.strictEqual(q.maxVideoBitrate, 8000); assert.strictEqual(q.videoResolution, '1920x1080');
 });
+test('Umwandeln: hoechstens das Doppelte der Dateirate, mindestens 4 Mbit/s (Nutzerbefund 03.12.: HEVC 2,8 Mbit/s -> 12 Mbit/s H.264)', function () {
+  var D = N.decision;
+  function cap(o) { var q = D.query(Object.assign({ rk: '1' }, o)); return q.maxVideoBitrate === undefined ? '- ' + q.videoResolution : q.maxVideoBitrate + ' ' + q.videoResolution; }
+  // HEVC-Film mit 2843 kbit/s -> 6 Mbit/s, 1080p bleibt
+  eq(cap({ quality: '12', transcode: true, srcKbps: 2843 }), '6000 1920x1080');
+  eq(cap({ quality: 'orig', transcode: true, srcKbps: 2843, vcodec: 'hevc' }), '6000 1920x1080');
+  // kleine Datei: nie unter 4 Mbit/s; grosse Datei: Einstellung gilt; niedrigere Einstellung gilt weiter
+  eq(cap({ quality: '12', transcode: true, srcKbps: 900 }), '4000 1920x1080');
+  eq(cap({ quality: '12', transcode: true, srcKbps: 9000 }), '12000 1920x1080');
+  eq(cap({ quality: '4', transcode: true, srcKbps: 2843 }), '4000 1280x720');
+  // Internet: die niedrigere der beiden Grenzen
+  eq(cap({ wan: true, quality: '12', qWan: '8', transcode: true, srcKbps: 2843 }), '6000 1920x1080');
+  eq(cap({ wan: true, quality: '12', qWan: '4', transcode: true, srcKbps: 2843 }), '4000 1280x720');
+  // Dateirate unbekannt: wie bisher; ohne Umwandlung (Decision, Direct Stream) keine Grenze (K2)
+  eq(cap({ quality: '12', transcode: true, srcKbps: 0 }), '12000 1920x1080');
+  eq(cap({ quality: '12', srcKbps: 2843 }), '- 1920x1080');
+  // Versionswahl bleibt bei der Einstellung (keine Dateirate)
+  assert.strictEqual(D.verLimit('12'), 12000);
+});
 test('Qualitaet ueber 1080p (PLAY-37): Original ohne Grenze, 4K nur auf 4K-Geraeten, beim Umwandeln immer endlich', function () {
   var D = N.decision, C = N.platform.caps.codecs, oldRes = C.maxResolution;
   function cap(o) { var q = D.query(Object.assign({ rk: '1' }, o)); return q.maxVideoBitrate === undefined ? '- ' + q.videoResolution : q.maxVideoBitrate + ' ' + q.videoResolution; }
@@ -409,8 +435,9 @@ test('HEVC nur Direct Play (caps.codecs.hevcStream false, Apple): Direct Stream 
     r.deps.cfg.quality = 'orig';
     r.p.start();
     var dec = r.gets.filter(function (g) { return /decision/.test(g.path); });
-    assert.strictEqual(dec.length, 2, 'zweite Decision ohne Direct Stream');
+    assert.strictEqual(dec.length, 3, 'zweite Decision ohne Direct Stream, dritte mit Grenze vor dem Start');
     assert.strictEqual(dec[1].q.directPlay, 0); assert.strictEqual(dec[1].q.directStream, 0);
+    assert.strictEqual(dec[1].q.maxVideoBitrate, undefined); assert.strictEqual(dec[2].q.session, dec[1].q.session);
     T.tick(1000);
     var url = r.calls.filter(function (c) { return /^InitPlayer:/.test(c); })[0];
     assert.ok(/maxVideoBitrate=20000/.test(url) && /videoResolution=1920x1080/.test(url), url);
@@ -453,6 +480,20 @@ test('Protokoll: oeffentliche IPv4-Adressen geschwaerzt, Heimnetz-Adressen bleib
   assert.strictEqual(N.diag.redact('http://192.168.1.20:32400/x 10.0.0.5 172.16.3.4'), 'http://192.168.1.20:32400/x 10.0.0.5 172.16.3.4');
   assert.strictEqual(N.diag.redact('Version 1.43.5.11029'), 'Version 1.43.5.11029');
 });
+test('Umwandlung: Decision vor dem Start mit Grenze wiederholen (Plex ignoriert sonst maxVideoBitrate, Nutzerbefund 03.12.)', function () {
+  var r = rig({ meta: 'meta-hevc.json', dec: 'decision-hevc.json' });
+  r.p.start();
+  var dec = r.gets.filter(function (g) { return /decision/.test(g.path); });
+  assert.strictEqual(dec.length, 2);
+  assert.strictEqual(dec[0].q.maxVideoBitrate, undefined, 'K2: erste Decision ohne Grenze');
+  assert.ok(dec[1].q.maxVideoBitrate > 0, 'zweite mit Grenze'); assert.strictEqual(dec[1].q.session, dec[0].q.session);
+  T.tick(1000);
+  var url = r.calls.filter(function (c) { return /^InitPlayer:/.test(c); })[0];
+  assert.ok(url.indexOf('maxVideoBitrate=' + dec[1].q.maxVideoBitrate) > 0, url);
+  // Direct Play: keine Wiederholung
+  r = rig(); r.p.start();
+  assert.strictEqual(r.gets.filter(function (g) { return /decision/.test(g.path); }).length, 1);
+});
 test('Ende: unter der Schwelle scrobble, darueber nur Timeline; Jump-Fehler bei HLS -> Neustart', function () {
   var r = rig(), p = r.p;
   p.start(); p.onEvent(14, 1000); p.stop('next');
@@ -462,7 +503,7 @@ test('Ende: unter der Schwelle scrobble, darueber nur Timeline; Jump-Fehler bei 
   r = rig({ meta: 'meta-hevc.json', dec: 'decision-hevc.json', jumpRet: -1 }); p = r.p;
   p.start(); T.tick(1000); p.onEvent(14, 60000);
   var before = r.gets.length; p.seek(120000);
-  assert.strictEqual(r.gets.length, before + 1, 'neue Decision'); assert.strictEqual(p.resume, 120000);
+  assert.strictEqual(r.gets.length, before + 2, 'neue Decision + Wiederholung mit Grenze (Umwandlung)'); assert.strictEqual(p.resume, 120000);
   T.tick(1000); assert.ok(r.calls.indexOf('StartPlayback:120') >= 0);
 });
 test('Spurwahl vor der Decision: PUT /library/parts mit allParts=1; Direct Play setzt Tonspur lokal', function () {

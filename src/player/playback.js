@@ -123,10 +123,11 @@
       self.emit('subs', now);
     });
   };
-  /* Felder fuer die Qualitaetsgrenze (N.decision.cap/query): Einstellungen + Netz */
+  /* Felder fuer die Qualitaetsgrenze (N.decision.cap/query): Einstellungen + Netz + Dateirate (kbit/s, D.srcCap) */
   P.capOpts = function () {
     var c = this.d.cfg;
-    return { quality: c.quality, wan: !!this.d.wan, qWan: c.qualityRemote, cell: !!this.d.cell, qCell: c.qualityCell, vcodec: this.meta ? this.meta.vcodec : '' };
+    return { quality: c.quality, wan: !!this.d.wan, qWan: c.qualityRemote, cell: !!this.d.cell, qCell: c.qualityCell, vcodec: this.meta ? this.meta.vcodec : '',
+      srcKbps: this.meta ? this.meta.bitrate : 0 };
   };
   P.decide = function () {
     var self = this, c = this.d.cfg, M = this.meta;
@@ -163,7 +164,17 @@
       self.log('Decision ' + r.code + ' ' + r.mode + ' ' + r.reason);
       self.mark('Decision fertig');
       self.emit('decision', r);
-      self.open(url);
+      if (!o.transcode) { self.open(url); return; }
+      /* Nutzerbefund 03.12.2026 (HEVC-Film, TV 2014 lud alle 1–2 Min. ~8 s nach): Plex merkt sich die erste Decision der Sitzung
+       * (ohne Grenze, K2) und ignoriert maxVideoBitrate im start.m3u8 – der Transcoder lief immer mit 20 Mbit/s (am PMS 1.43 per
+       * Probe belegt: zweite Decision MIT Grenze -> -b 5455k, ohne -> 20000k). Deshalb vor dem Start der Umwandlung die Decision
+       * mit Grenze wiederholen; scheitert sie, trotzdem starten (wie bisher). */
+      self.d.get('/video/:/transcode/universal/decision', D.query(o), { timeout: 15000 }, function (err2) {
+        if (self.dead) return;
+        if (err2) self.log('Decision mit Grenze fehlgeschlagen (' + (err2.status || err2.type) + ') – Start ohne');
+        self.mark('Decision mit Grenze');
+        self.open(url);
+      });
     });
   };
   P.open = function (url) {
