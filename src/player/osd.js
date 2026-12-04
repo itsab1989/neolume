@@ -173,13 +173,14 @@
     /* eine Stufe geringer (Stufen des Geraets, N.decision.nums); direkt abgespielt -> 8 Mbit/s (Umwandlung); Original wandelt mit
      * der hoechsten Stufe um -> die naechste darunter; zu hohe Stufe (4K am TV) = hoechste, unbekannte = 12 (N.decision.eff) */
     lower: function (q, direct) {
-      if (direct) return '8';
-      var D = N.decision, QS = D.nums(), e = D.eff(q), i = e === D.ORIG ? 0 : QS.indexOf(e);
+      var D = N.decision, QS = D.tnums();
+      if (direct) return QS.indexOf('8') >= 0 ? '8' : QS[QS.length - 1];
+      var e = D.qeff(q), i = e === D.ORIG ? 0 : QS.indexOf(e);
       return QS[Math.min(QS.length - 1, i + 1)];
     },
     /* Mehr-Menue: st {version (Klartext, nur bei mehreren Dateien), direct, quality, aspect, subsOn, skipIntro, skipCredits, autoNext, ep, sleep (Text)} -> [{id, t, s}] */
     more: function (st) {
-      var v = function (k) { return N.t('set.v.' + k); }, D = N.decision, q = D.eff(st.quality);
+      var v = function (k) { return N.t('set.v.' + k); }, D = N.decision, q = D.qeff(st.quality);
       var out = [{ id: 'quality', t: N.t('pl.m.quality'), s: st.direct ? N.t('set.v.qOrig') : D.label(q === D.ORIG ? D.top() : q) },
         { id: 'aspect', t: N.t('pl.m.aspect'), s: v(st.aspect === '43' ? 'a43' : st.aspect || 'auto') }];
       if (st.version) out.unshift({ id: 'version', t: N.t('pl.m.version'), s: st.version });   // nur bei mehreren Dateien

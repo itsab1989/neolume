@@ -94,7 +94,12 @@
         // hoechstens so viele Spuren in der Datei (Bild + Ton + eingebettete Untertitel) fuer Direct Play; mehr -> Direct Stream
         // (Server verpackt nur um). TV-Test 04.11.: der Player des TVs 2014 stuerzt beim Springen (Fortsetzen, Sprung, Ziffern) in
         // einer Datei mit 33+ Spuren ab und reisst den ganzen Fernseher in einen Neustart; 32 laufen. 0 = keine Grenze.
-        maxTracks: 32
+        maxTracks: 32,
+        // Umwandeln im Heimnetz (TV-Test 04.12.2026): der Player des TVs 2014 laedt HLS nur knapp im Abspieltempo nach. Plex liefert
+        // bei 720p-Ausgabe (Grenze unter ~6 Mbit/s) 5-s-Segmente – der Vorrat schrumpfte stetig, alle paar Minuten Nachladen; bei
+        // 1080p 1-s-Segmente – Vorrat stabil 40–65 s bis 12 Mbit/s, mit Spitzen bis 20 Mbit/s lief er wieder leer. Deshalb hier
+        // immer 1080p mit minKbps..maxKbps; Auswahl (Einstellung, Player) nur die Stufen in steps. null = keine Vorgabe (andere Geraete).
+        transcode: { steps: ['12'], minKbps: 8000, maxKbps: 12000, res: '1920x1080' }
         // optional directPlay {containers, video, audio} (Listen mit Komma): Geraet mit eigenem Medienplayer – daraus
         // add-direct-play-profile im Clientprofil (N.decision.extraFor); fehlt = keins (TV 2014)
       },

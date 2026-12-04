@@ -33,9 +33,9 @@
       return N.homeRows.enabled(S.settings && S.settings.homeRows || null, N.homeRows.avail(libs, c)).length;
     }
     /* Auswahlzeile: Wert aus den Einstellungen, OK oeffnet das Auswahl-Panel. opts: [wert, text, farbfeld (optional, .sw-<id>), unterzeile (optional)] */
-    function choice(id, opts, label) {
+    function choice(id, opts, label, norm) {
       var S = st();
-      function cur() { var v = S.settings ? S.settings[id] : null; for (var i = 0; i < opts.length; i++) if (String(opts[i][0]) === String(v)) return opts[i]; return opts[0]; }
+      function cur() { var v = S.settings ? S.settings[id] : null; if (norm) v = norm(v); for (var i = 0; i < opts.length; i++) if (String(opts[i][0]) === String(v)) return opts[i]; return opts[0]; }
       var row = { id: id, type: 'list', label: 'set.' + id, desc: 'set.' + id + '.desc', val: function () { return cur()[1]; },
         sw: opts[0][2] ? function () { return cur()[2]; } : null,
         open: function () {
@@ -62,12 +62,15 @@
      * Geraete mit caps.codecs.maxResolution >= 3840x2160) und 20 … 4 Mbit/s; INFO erklaert Original, 4K und die Datenmenge */
     function quals(id, q) {
       var D = N.decision, o = [];
-      D.steps().forEach(function (k) {
+      D.steps(id !== 'quality').forEach(function (k) {
         o.push(k === D.ORIG ? [k, D.label(k), null, N.t('set.v.qOrig.' + id + '.s', { q: D.label(D.top()) })] : [k, D.label(k, q)]);
       });
-      var r = choice(id, o), def = { quality: '12', qualityRemote: '8', qualityCell: '4' }[id];
+      var def = { quality: '12', qualityRemote: '8', qualityCell: '4' }[id];
+      // Heimnetz: am TV 2014 nicht angebotene gespeicherte Stufe = hoechste erlaubte (N.decision.qeff), sonst wie eff
+      var norm = function (v) { return id === 'quality' ? D.qeff(v, def) : D.eff(v, def); };
+      var r = choice(id, o, null, norm);
       r.val = function () {                         // zu hoch fuer dieses Geraet (z. B. 4K am TV): hoechste Stufe; unbekannt: Standard
-        var v = D.eff(st().settings ? st().settings[id] : '', def), i;
+        var v = norm(st().settings ? st().settings[id] : ''), i;
         for (i = 0; i < o.length; i++) if (o[i][0] === v) return o[i][1];
         return D.label(def, q);
       };

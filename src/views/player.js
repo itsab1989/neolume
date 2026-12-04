@@ -466,13 +466,17 @@
     function hideSpin() { U.show(spin, false); if (slow) { clearTimeout(slow); slow = 0; } if (lowT) { clearTimeout(lowT); lowT = 0; } }
     /* P5 "Geringere Qualitaet?" (Plex Quality Suggestions): Knopf wie "Intro ueberspringen", OK bei verborgenem OSD, 15 s sichtbar */
     function offerLower() {
-      if (eff('lowerOffer') === false || !pb || errOn || lost || (String(eff('quality')) === '4' && !(info && info.mode === 'direct'))) return;
+      var dir = !!(info && info.mode === 'direct');
+      // nur, wenn es tiefer geht (unterste Stufe; am TV 2014 gibt es beim Umwandeln nur 12 – Nachladen dort nicht durch weniger Qualitaet)
+      if (eff('lowerOffer') === false || !pb || errOn || lost || (!dir && O.lower(eff('quality'), false) === nowQ())) return;
       if (btnKind && btnKind !== 'lower') return;
       N.log('Angebot Geringere Qualitaet');
       showSkip('lower', null);
       if (offerT) clearTimeout(offerT);
       offerT = setTimeout(function () { offerT = 0; if (btnKind === 'lower') hideSkip(); }, 15000);
     }
+    /* Stufe, mit der gerade umgewandelt wird (Original = hoechste Stufe, PLAY-37) */
+    function nowQ() { var D = N.decision, q = D.qeff(eff('quality')); return q === D.ORIG ? D.top() : q; }
     function clearLow() { if (lowT) { clearTimeout(lowT); lowT = 0; } if (offerT) { clearTimeout(offerT); offerT = 0; } }
     function lowerQuality() {
       var direct = !!(info && info.mode === 'direct'), q = O.lower(eff('quality'), direct);
@@ -1402,7 +1406,7 @@
     }
     /* Qualitaet: Direct Play -> "Original (ohne Grenze)" (wie in den Einstellungen); andere Stufe = Umwandlung an der Stelle neu starten */
     function quality(back) {
-      var direct = !!(info && info.mode === 'direct'), e = [], D = N.decision, QS = D.nums(), cq = D.eff(eff('quality'));
+      var direct = !!(info && info.mode === 'direct'), e = [], D = N.decision, QS = D.tnums(), cq = D.qeff(eff('quality'));
       if (direct || sess.forced) e.push({ id: 'orig', t: N.t('set.v.qOrig'), s: N.t('pl.q.origSub') });
       for (var i = 0; i < QS.length; i++) e.push({ id: QS[i], t: D.label(QS[i]) });
       if (cq === D.ORIG) cq = D.top();               // Einstellung Original: umgewandelt wird mit der hoechsten Stufe (PLAY-37)

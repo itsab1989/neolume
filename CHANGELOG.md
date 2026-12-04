@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.26] - 2026-12-04
+
+### Fixed
+- **Converted movies now play through on 2014 Samsung TVs.** Even after 1.0.25 some converted movies still paused every few
+  minutes to reload. The reason was the size of the pieces the server sends: when it converts to 720p it sends 5-second
+  pieces, and the TV fetches them a little slower than it plays them, so its reserve slowly ran out. When converting to
+  1080p the server sends 1-second pieces, which the TV keeps up with easily. So on these TVs the app now always converts
+  at **1080p with 8–12 Mbit/s** at home – in our tests the TV then kept a steady reserve of 40–60 seconds. That's why
+  **"Quality limit at home"** and the player's quality menu now only offer **Original** and **12 Mbit/s · 1080p** there;
+  a lower step you picked earlier now counts as 12 Mbit/s. Over the internet and on mobile data nothing changes.
+- **Large files the TV can't play directly no longer stall.** When the server only repackages a file for the TV (for
+  example because of its sound format) and the file has more than 12 Mbit/s, the TV couldn't keep its reserve filled.
+  Such files are now converted to 1080p at up to 12 Mbit/s instead. Other devices are not affected.
+
+If your evening movie now runs without a single pause, you're welcome to buy me a coffee on
+[Ko-fi](https://ko-fi.com/itsab1989) – entirely optional. ☕
+
 ## [1.0.25] - 2026-12-03
 
 ### Fixed

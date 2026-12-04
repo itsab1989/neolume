@@ -40,6 +40,10 @@
   function fits(r) { var a = px(r), b = px(N.platform.caps.codecs.maxResolution); return a[0] <= b[0] && a[1] <= b[1]; }
   /* Zahlen-Stufen dieses Geraets, hoechste zuerst (TV: 20, 12, 8, 4) */
   function nums() { var o = []; for (var i = 0; i < ORDER.length; i++) if (fits(QUAL[ORDER[i]][1])) o.push(ORDER[i]); return o; }
+  /* Vorgabe des Geraets fuers Umwandeln (caps.codecs.transcode, TV 2014) | null */
+  function tv() { var t = N.platform.caps.codecs.transcode; return t && t.steps ? t : null; }
+  /* Stufen beim Umwandeln: wie nums(), am TV 2014 nur die erlaubten (12) */
+  function tnums() { var t = tv(), a = nums(), o = [], i; if (!t) return a; for (i = 0; i < a.length; i++) if (t.steps.indexOf(a[i]) >= 0) o.push(a[i]); return o.length ? o : a; }
   /* wirksame Stufe einer gespeicherten Einstellung: Original | Stufe des Geraets; eine bekannte Stufe ueber dem Geraet (z. B. 4K-Wert
    * eines anderen Geraets am TV) = hoechste Stufe des Geraets; unbekannt = def */
   function eff(k, def) { k = String(k); if (k === ORIG) return ORIG; if (QUAL[k]) return fits(QUAL[k][1]) ? k : nums()[0]; return def; }
@@ -62,13 +66,18 @@
   var STEREO = 'add-limitation(scope=videoAudioCodec&scopeName=*&type=upperBound&name=audio.channels&value=2&isRequired=false)';
   var D = {
     EXTRA: EXTRA, extraFor: extraFor, QUAL: QUAL, QWAN: QWAN, REMOTE: REMOTE, EAC3: EAC3, STEREO: STEREO, ORIG: ORIG,
-    nums: nums,
-    /* Werte der Einstellungen "Qualitaet beim Umwandeln/ueber das Internet/ueber Mobilfunk": Original zuerst, dann die Zahlen-Stufen */
-    steps: function () { return [ORIG].concat(nums()); },
-    /* hoechste Zahlen-Stufe des Geraets (TV '20', 4K-Geraet '80'): Umwandeln bei "Original" */
-    top: function () { return nums()[0]; },
+    nums: nums, tnums: tnums,
+    /* Werte der Einstellungen "Qualitaet beim Umwandeln/ueber das Internet/ueber Mobilfunk": Original zuerst, dann die Zahlen-Stufen;
+     * net = Internet/Mobilfunk (alle Stufen), sonst Umwandeln im Heimnetz (tnums) */
+    steps: function (net) { return [ORIG].concat(net ? nums() : tnums()); },
+    /* hoechste Zahlen-Stufe beim Umwandeln (TV '12', 4K-Geraet '80'): Umwandeln bei "Original" */
+    top: function () { return tnums()[0]; },
     /* wirksame Stufe einer gespeicherten Einstellung ('orig' | Stufe des Geraets; zu hoch -> hoechste, unbekannt -> def, Standard '12') */
     eff: function (k, def) { return eff(k, def || '12'); },
+    /* wirksame Stufe "beim Umwandeln" im Heimnetz: wie eff; am TV 2014 (caps.codecs.transcode) eine nicht angebotene gespeicherte
+     * Stufe (20/8/4 aus aelteren Versionen) = hoechste erlaubte (12) – so zeigen Einstellung, Player-Menue und Mehr-Menue die Stufe,
+     * mit der tatsaechlich umgewandelt wird (tvCap) */
+    qeff: function (k, def) { var e = eff(k, def || '12'), t = tnums(); return tv() && e !== ORIG && t.indexOf(e) < 0 ? t[0] : e; },
     /* darf das Video unveraendert in den HLS-Strom (Direct Stream)? hevc nur, wenn das Geraet es direkt spielt und HLS es traegt
      * (caps.codecs.hevcStream !== false; Apple: HEVC im HLS braucht fMP4), h264 ausser bei false, andere Codecs nie */
     copyOk: function (vc) {
@@ -125,7 +134,14 @@
     cap: function (o) {
       var qq = step(o.quality, QUAL['12']) || D.origCap(o.vcodec);
       if (o.wan || o.cell) qq = lower(qq, D.limit(U.extend(U.extend({}, o), { quality: ORIG })));
-      return D.srcCap(qq, o.srcKbps);
+      return D.tvCap(D.srcCap(qq, o.srcKbps), o);
+    },
+    /* TV 2014 im Heimnetz (caps.codecs.transcode): immer 1080p, Rate in minKbps..maxKbps – auch fuer eine frueher gespeicherte
+     * niedrigere Stufe und die Dateiraten-Grenze; uebers Internet/Mobilfunk unveraendert (dort zaehlt die Leitung) */
+    tvCap: function (qq, o) {
+      var t = tv();
+      if (!t || !qq || o.wan || o.cell) return qq;
+      return [Math.max(t.minKbps, Math.min(t.maxKbps, qq[0])), t.res];
     },
     /* Nutzerbefund 03.12.2026 (Film in HEVC 1080p mit 2,8 Mbit/s): der Server fuellt die Grenze beim Umwandeln voll aus
      * (Hardware-Encoder) – 12 Mbit/s H.264 fuer eine 2,8-Mbit/s-Datei; der TV 2014 lud dabei trotz vollem Server-Vorrat immer

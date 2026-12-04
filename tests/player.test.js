@@ -5,6 +5,10 @@ var test = require('node:test'), assert = require('node:assert');
 var H = require('./helpers/load'), S = H.synthetic, eq = H.eq;
 var ctx = H.load({ fakeTimers: true }), N = ctx.N, T = ctx.timers;
 N.log = function () {};
+/* Die Standard-Faehigkeiten sind die des TVs 2014 mit Umwandlungs-Vorgabe (caps.codecs.transcode: nur 12, 8–12 Mbit/s, 1080p).
+ * Die allgemeine Stufenlogik wird ohne Vorgabe geprueft; die TV-Vorgabe hat einen eigenen Test (TV_T). */
+var TV_T = N.platform.caps.codecs.transcode;
+N.platform.caps.codecs.transcode = null;
 
 function qsParse(url) {
   var q = {}, s = url.split('?')[1].split('|')[0];
@@ -748,4 +752,59 @@ test('Schmaler Player (Apple Nr. 17, 10-screens 7): N.osd.narrow – Video 16:9 
   assert.deepStrictEqual([q.TY, q.TX, q.VW, q.VY], [91 + 16, 24, 586, 91 + 16 + 168]);
   assert.deepStrictEqual([d.TX + d.TW, d.ISX + d.ISW, d.SKX1, d.VW, d.SR], [678 - 122 - 24, 678 - 122 - 24, 678 - 122 - 24, 678, 122]);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(O.narrow(586, 1132, false, null))), JSON.parse(JSON.stringify(O.narrow(586, 1132, false))));
+});
+
+test('TV 2014 (TV-Test 04.12.2026): Umwandeln im Heimnetz immer 1080p mit 8–12 Mbit/s, Auswahl nur 12; Internet unveraendert', function () {
+  var C = N.platform.caps.codecs, D = N.decision;
+  C.transcode = TV_T;
+  try {
+    eq(TV_T, { steps: ['12'], minKbps: 8000, maxKbps: 12000, res: '1920x1080' });
+    eq(D.tnums(), ['12']); eq(D.nums(), ['20', '12', '8', '4'], 'Internet/Mobilfunk: alle Stufen');
+    eq(D.steps(), ['orig', '12']); eq(D.steps(true), ['orig', '20', '12', '8', '4']);
+    assert.strictEqual(D.top(), '12', 'Original wandelt mit 12 Mbit/s um');
+    eq(D.cap({ quality: '12' }), [12000, '1920x1080']);
+    eq(D.cap({ quality: '20' }), [12000, '1920x1080'], 'frueher gespeicherte 20 -> 12');
+    eq(D.cap({ quality: 'orig', vcodec: 'hevc' }), [12000, '1920x1080']);
+    eq(D.cap({ quality: '4' }), [8000, '1920x1080'], '720p-Stufe -> 1080p (720p = 5-s-Segmente, Nachladen)');
+    eq(D.cap({ quality: '12', srcKbps: 2800 }), [8000, '1920x1080'], 'Dateiraten-Grenze nie unter 8 Mbit/s');
+    eq(D.cap({ quality: '12', srcKbps: 5000 }), [10000, '1920x1080']);
+    eq(D.cap({ quality: '12', wan: true, qWan: '4' }), [4000, '1280x720'], 'uebers Internet zaehlt die Leitung');
+    assert.strictEqual(N.osd.lower('12', false), '12', 'tiefer als 12 gibt es am TV nicht');
+    assert.strictEqual(N.osd.lower('12', true), '12');
+  } finally { C.transcode = null; }
+});
+
+test('TV 2014: gespeicherte 20/8/4 (aeltere Versionen) zeigen und senken als 12; Mehr-Menue zeigt die echte Stufe', function () {
+  var C = N.platform.caps.codecs, D = N.decision;
+  C.transcode = TV_T;
+  try {
+    ['20', '8', '4', '12'].forEach(function (k) { assert.strictEqual(D.qeff(k), '12', k); });
+    assert.strictEqual(D.qeff('orig'), 'orig');
+    assert.strictEqual(D.eff('8'), '8', 'eff (Internet/Mobilfunk) bleibt unveraendert');
+    ['20', '8', '4'].forEach(function (k) { assert.strictEqual(N.osd.lower(k, false), '12', k); });
+    var m = N.osd.more({ quality: '8', direct: false, aspect: 'auto' });
+    assert.strictEqual(m.filter(function (e) { return e.id === 'quality'; })[0].s, D.label('12'));
+  } finally { C.transcode = null; }
+  assert.strictEqual(D.qeff('8'), '8', 'ohne Vorgabe wie eff');
+});
+
+test('TV 2014: Direct Stream ueber 12 Mbit/s (Bild 1:1, 10-s-Segmente) -> Umwandlung; darunter und uebers Internet bleibt Direct Stream', function () {
+  var C = N.platform.caps.codecs;
+  function meta(kb) { var j = S('meta-hevc.json'); j.MediaContainer.Metadata[0].Media[0].bitrate = kb; j.MediaContainer.Metadata[0].Media[0].videoCodec = 'h264'; return j; }
+  function stream() { var j = S('decision-hevc.json'), p = j.MediaContainer.Metadata[0].Media[0].Part[0]; p.decision = 'copy'; p.Stream[0].codec = 'h264'; p.Stream[0].decision = 'copy'; return j; }
+  function run(kb, wan) {
+    var r = rig({ meta: 'meta-hevc.json', wan: wan });
+    r.deps.get = function (path, q, o, cb) { r.gets.push({ path: path, q: q }); cb(null, /decision/.test(path) ? stream() : meta(kb)); };
+    r.p.start();
+    return r.gets.filter(function (g) { return /decision/.test(g.path); });
+  }
+  C.transcode = TV_T;
+  try {
+    var d = run(19764);
+    assert.ok(d.length >= 2, 'zweite Decision');
+    assert.strictEqual(d[1].q.directStream, 0); assert.strictEqual(d[1].q.directPlay, 0);
+    assert.strictEqual(run(9000).length, 1, '9 Mbit/s: Direct Stream bleibt');
+    assert.strictEqual(run(19764, true).length, 1, 'uebers Internet unveraendert');
+  } finally { C.transcode = null; }
+  assert.strictEqual(run(19764).length, 1, 'ohne Vorgabe (Android/Apple) unveraendert');
 });

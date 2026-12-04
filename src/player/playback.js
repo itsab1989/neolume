@@ -148,6 +148,13 @@
         self.log('Decision ' + r.code + ' stream hevc: HLS traegt kein HEVC -> Umwandlung');
         self.att = { dp: false, ds: false }; self.decide(); return;
       }
+      // TV 2014 (caps.codecs.transcode, TV-Test 04.12.2026): Direct Stream mit hoher Rate (Bild 1:1, 10-s-Segmente, ~20 Mbit/s) liess
+      // den Vorrat bis auf wenige Sekunden schrumpfen -> ueber maxKbps umwandeln (1080p, 1-s-Segmente, stabil)
+      var tt = N.platform.caps.codecs.transcode;
+      if (r.mode === 'stream' && tt && tt.maxKbps > 0 && M.bitrate > tt.maxKbps && self.att.ds && !self.d.wan) {
+        self.log('Decision ' + r.code + ' stream ' + M.bitrate + ' kbit/s > ' + tt.maxKbps + ' -> Umwandlung');
+        self.att = { dp: false, ds: false }; self.decide(); return;
+      }
       self.hls = r.mode !== 'direct'; self.base = 0;
       self.subMode = TR.subMode(self.sub, c.ass, self.hls);
       var url;
