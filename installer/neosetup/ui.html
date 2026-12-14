@@ -65,6 +65,7 @@ dd{margin:0;word-break:break-word}
 (function () {
   'use strict';
   var CSRF = '__CSRF__';
+  var REPO = '__REPO__';
   var T = {
     de: {
       steps: ['Anmelden', 'Server', 'Profile', 'Übersicht', 'Auf den Fernseher', 'Fertig'],
@@ -166,6 +167,31 @@ dd{margin:0;word-break:break-word}
       othersPlain: 'Wichtig: Dein Fernseher (2014) kann keine verschlüsselten Verbindungen. Die Verbindung zu diesen Servern läuft deshalb unverschlüsselt über das Internet; dein Zugang zum fremden Server könnte unterwegs mitgelesen werden. Dein eigener Server bleibt wie bisher nur im Heimnetz. Kreuze einen Server nur an, wenn das für dich in Ordnung ist.',
       othersSkipped: 'Nicht geprüft (Profil mit Plex-PIN – das Programm fragt nie nach PINs – oder Fehler bei plex.tv):',
       othersAddr: 'Wechselt die Internet-Adresse des Servers, findet der optionale Helfer die neue von selbst; ohne Helfer dieses Programm erneut ausführen.',
+      vieraTitle: 'Panasonic Viera', vieraExp: 'experimentell',
+      vieraText: 'Für ältere Panasonic-Viera-Fernseher, deren eigene App-Server Panasonic abgeschaltet hat. Dieser Computer beantwortet dann im Heimnetz genau einen abgeschalteten Hostnamen mit seiner eigenen Adresse und liefert dem Fernseher __APP__ aus. Alles bleibt im Heimnetz; deine Zugangsdaten gehen nur an den/die unten eingetragenen Fernseher.',
+      vieraWhat: 'Wie funktioniert das genau?',
+      vieraWhy: [
+        'Ein stillgelegter App-Container auf dem Fernseher lädt seine Startseite über unverschlüsseltes HTTP von einem Hostnamen, dessen Server es nicht mehr gibt. Ein kleiner weiterleitender DNS-Server (Port 53) auf diesem Computer beantwortet genau diesen einen Hostnamen mit der Heimnetz-Adresse dieses Computers; ein Webserver (Port 80) liefert dann unsere eigene Startseite, __APP__ und die setup.json (deine Plex-Zugangsdaten) aus.',
+        'Jeder andere Hostname wird unverändert an deinen normalen DNS-Server weitergereicht – der Fernseher behält sein Internet. Bedient wird nur der unten eingetragene Fernseher; die Zugangsdaten gehen an kein anderes Gerät.'
+      ],
+      vieraDiscover: 'Fernseher suchen', vieraDiscovering: 'Suche im Heimnetz …', vieraRescan: 'Erneut suchen',
+      vieraAddr: 'IP-Adresse(n) des Fernsehers – eine pro Zeile oder mit Komma getrennt (mehrere Panasonic-Geräte sind möglich):',
+      vieraDiscovered: function (l) { return 'Im Heimnetz gefunden: ' + l.join(', '); },
+      vieraStart: 'Viera-Dienst starten', vieraStarting: 'Starte Viera-Dienst …', vieraStop: 'Viera-Dienst stoppen',
+      vieraRunning: function (l) { return 'Läuft für ' + l.join(', ') + ' (nur Heimnetz).'; }, vieraOff: 'Der Viera-Dienst ist aus.',
+      vieraOwnIp: function (ip) { return 'Am Fernseher als DNS-Server eintragen: ' + ip; },
+      vieraRoot: 'Hinweis: Die Ports 53 und 80 brauchen Administratorrechte. Starte dieses Programm dafür mit sudo (Linux/Mac) bzw. als Administrator, sonst lässt sich der Dienst nicht starten.',
+      vieraStayOn: 'Wichtig: Dieser Computer muss eingeschaltet bleiben. Ist er aus oder der Dienst gestoppt, findet der Fernseher den Hostnamen nicht mehr und die Viera-App erreicht Plex nicht mehr – bis du am Fernseher den DNS-Server wieder zurückstellst. Alles Übrige am Fernseher bleibt davon unberührt.',
+      vieraNeedServer: 'Bitte zuerst oben einen Plex-Server und Profile wählen – daraus entstehen die Zugangsdaten, die der Fernseher bekommt.',
+      vieraNoBuild: 'Die Viera-App ist in diesem Programm nicht gebaut (der Ordner dist/tv-viera/… fehlt).',
+      vieraGuide: 'Anleitung zur Einrichtung',
+      vieraSvcTitle: 'Automatisch beim Hochfahren starten',
+      vieraSvcText: 'Der Viera-Dienst braucht die Ports 53 und 80 und damit Administratorrechte. Dieses Programm installiert deshalb nichts heimlich, sondern legt die passende Autostart-Datei und eine Konfiguration (nur für dich lesbar) an. Danach führst du einmal den angezeigten Befehl mit sudo aus – ab dann läuft der Dienst bei jedem Hochfahren als Administrator.',
+      vieraSvcPrepare: 'Autostart-Dateien anlegen',
+      vieraSvcPrepared: 'Dateien angelegt. Führe diesen Befehl einmal im Terminal aus (er fragt nach deinem Passwort):',
+      vieraSvcInstalled: 'Autostart ist eingerichtet – der Dienst startet beim Hochfahren.',
+      vieraSvcRemoveBtn: 'Autostart-Dateien entfernen', vieraSvcRemoveCmd: 'Zum vollständigen Entfernen des eingerichteten Dienstes einmal ausführen:',
+      vieraSvcUnsupported: 'Automatischer Autostart ist hier nur auf Mac und Linux möglich. Unter Windows dieses Programm als Administrator laufen lassen, solange der Fernseher genutzt wird.',
       errors: { network: 'Keine Verbindung zu plex.tv. Ist dieser Computer online?', pin_expired: 'Die Anmeldung ist abgelaufen. Bitte erneut starten.',
         not_owner: 'Nur der Besitzer des Servers kann die Profile einrichten.', no_lan_address: 'Für diesen Server ist keine Adresse im Heimnetz bekannt.',
         unreachable: 'Der Server antwortet im Heimnetz nicht. Läuft er, und ist dieser Computer im selben Netz?', no_profiles: 'Bitte mindestens ein Profil auswählen.',
@@ -175,6 +201,7 @@ dd{margin:0;word-break:break-word}
         no_app: 'App-Dateien fehlen in diesem Programm.', incomplete: 'Das App-Paket ist unvollständig.',
         extra_missing: 'Datei nicht gefunden:', extra_not_app: 'Keine TV-App:', extra_bad_name: 'Ungültiger Name:',
         http401: 'Plex hat die Anmeldung abgelehnt. Bitte neu anmelden.', no_helper: 'Der Helfer ist noch nicht eingerichtet (Übersicht → „Helfer einrichten“ → „App-Paket erstellen“).', helper_background: 'Der Helfer läuft schon dauerhaft im Hintergrund – hier nicht noch einmal starten.', not_installed: 'Der Helfer ist nicht dauerhaft installiert.', bad_input: 'Ungültige Eingabe.', csrf: 'Sitzung abgelaufen – bitte die Seite neu laden.',
+        no_tv: 'Bitte zuerst die IP-Adresse des Fernsehers eintragen (oder „Fernseher suchen“).', no_build: 'Die Viera-App ist in diesem Programm nicht gebaut – der Ordner dist/tv-viera/… fehlt.', viera_unsupported: 'Den Autostart für den Viera-Dienst gibt es nur auf Mac und Linux.',
         not_logged_in: 'Bitte zuerst bei Plex anmelden.', no_server: 'Bitte zuerst einen Server wählen.', no_package: 'Bitte zuerst das App-Paket erstellen.',
         no_pin: 'Bitte die Anmeldung neu starten.', parse: 'plex.tv hat unerwartet geantwortet. Bitte später erneut versuchen.',
         httpOther: 'plex.tv hat einen Fehler gemeldet. Bitte später erneut versuchen.', offline: 'Das Programm antwortet nicht mehr. Läuft es noch? Sonst neu starten.',
@@ -282,6 +309,31 @@ dd{margin:0;word-break:break-word}
       othersPlain: 'Important: your TV (2014) cannot use encrypted connections. The connection to these servers therefore goes over the internet without encryption; someone on the way could read your access to the other server. Your own server stays on your home network as before. Only tick a server if you are fine with that.',
       othersSkipped: 'Not checked (profile with a Plex PIN – this program never asks for PINs – or a plex.tv error):',
       othersAddr: 'If the server’s internet address changes, the optional helper finds the new one by itself; without the helper, run this program again.',
+      vieraTitle: 'Panasonic Viera', vieraExp: 'experimental',
+      vieraText: 'For older Panasonic Viera TVs whose own app servers Panasonic switched off. This computer then answers one single discontinued hostname on your home network with its own address and serves __APP__ to the TV. Everything stays on the home network; your access data only goes to the TV(s) you enter below.',
+      vieraWhat: 'How exactly does this work?',
+      vieraWhy: [
+        'One discontinued app container on the TV loads its start page over plain HTTP from a hostname whose servers are gone. A small forwarding DNS server (port 53) on this computer answers that one hostname with this computer’s home-network address; a web server (port 80) then serves our own start page, __APP__ and the setup.json (your Plex access data).',
+        'Every other hostname is forwarded unchanged to your normal DNS server – the TV keeps its internet. Only the TV entered below is served; the access data never goes to any other device.'
+      ],
+      vieraDiscover: 'Search for the TV', vieraDiscovering: 'Searching the home network …', vieraRescan: 'Search again',
+      vieraAddr: 'IP address(es) of the TV – one per line or comma-separated (several Panasonic TVs are possible):',
+      vieraDiscovered: function (l) { return 'Found on the home network: ' + l.join(', '); },
+      vieraStart: 'Start Viera service', vieraStarting: 'Starting Viera service …', vieraStop: 'Stop Viera service',
+      vieraRunning: function (l) { return 'Running for ' + l.join(', ') + ' (home network only).'; }, vieraOff: 'The Viera service is off.',
+      vieraOwnIp: function (ip) { return 'Enter this as the DNS server on the TV: ' + ip; },
+      vieraRoot: 'Note: ports 53 and 80 need administrator rights. Start this program with sudo (Linux/Mac) or as an administrator, otherwise the service cannot start.',
+      vieraStayOn: 'Important: this computer must stay on. If it is off or the service is stopped, the TV can no longer resolve the hostname and the Viera app can no longer reach Plex – until you set the DNS server back on the TV. Everything else on the TV is unaffected.',
+      vieraNeedServer: 'Please choose a Plex server and profiles above first – that is where the access data for the TV comes from.',
+      vieraNoBuild: 'The Viera app is not built in this program (the folder dist/tv-viera/… is missing).',
+      vieraGuide: 'Setup guide',
+      vieraSvcTitle: 'Start automatically on boot',
+      vieraSvcText: 'The Viera service needs ports 53 and 80 and therefore administrator rights. So this program installs nothing silently; it writes the matching autostart file and a config (readable only by you). You then run the shown command once with sudo – from then on the service runs on every boot as administrator.',
+      vieraSvcPrepare: 'Create autostart files',
+      vieraSvcPrepared: 'Files created. Run this command once in a terminal (it asks for your password):',
+      vieraSvcInstalled: 'Autostart is set up – the service starts on boot.',
+      vieraSvcRemoveBtn: 'Remove autostart files', vieraSvcRemoveCmd: 'To remove the set-up service completely, run once:',
+      vieraSvcUnsupported: 'Automatic autostart here is only available on Mac and Linux. On Windows, run this program as an administrator while you use the TV.',
       errors: { network: 'No connection to plex.tv. Is this computer online?', pin_expired: 'The sign-in expired. Please start again.',
         not_owner: 'Only the owner of the server can set up profiles.', no_lan_address: 'No home network address is known for this server.',
         unreachable: 'The server does not answer on your network. Is it running and is this computer on the same network?', no_profiles: 'Please choose at least one profile.',
@@ -291,6 +343,7 @@ dd{margin:0;word-break:break-word}
         no_app: 'App files are missing in this program.', incomplete: 'The app package is incomplete.',
         extra_missing: 'File not found:', extra_not_app: 'Not a TV app:', extra_bad_name: 'Invalid name:',
         http401: 'Plex refused the sign-in. Please sign in again.', no_helper: 'The helper is not set up yet (Summary → “Set up the helper” → “Create app package”).', helper_background: 'The helper is already running permanently in the background – do not start it here a second time.', not_installed: 'The helper is not installed permanently.', bad_input: 'Invalid input.', csrf: 'Session expired – please reload the page.',
+        no_tv: 'Please enter the TV’s IP address first (or use “Search for the TV”).', no_build: 'The Viera app is not built in this program – the folder dist/tv-viera/… is missing.', viera_unsupported: 'Autostart for the Viera service is only available on Mac and Linux.',
         not_logged_in: 'Please sign in with Plex first.', no_server: 'Please choose a server first.', no_package: 'Please create the app package first.',
         no_pin: 'Please start the sign-in again.', parse: 'plex.tv sent an unexpected answer. Please try again later.',
         httpOther: 'plex.tv reported an error. Please try again later.', offline: 'The program does not answer any more. Is it still running? Otherwise start it again.',
@@ -621,6 +674,56 @@ dd{margin:0;word-break:break-word}
     lines.forEach(function (x) { box.appendChild(h('div', { 'class': x.kind === 'done' ? 'ok' : x.kind === 'error' ? 'err' : '' }, x.text)); });
     return box;
   }
+  /* Panasonic Viera (experimental): shown after sign-in. Discover + address field (several TVs), start/stop, status,
+     the own IP to type into the TV, a prominent "the computer must stay on" note, autostart help and a guide link. */
+  function vieraCard() {
+    var L = t(), vi = S && S.viera;
+    if (!vi || !S.loggedIn) return null;
+    var c = h('div', { 'class': 'card', id: 'viera' },
+      h('h2', null, L.vieraTitle, ' ', h('span', { 'class': 'badge' }, L.vieraExp)),
+      h('p', { 'class': 'muted', text: L.vieraText }));
+    c.appendChild(h('details', null, h('summary', { text: L.vieraWhat }),
+      L.vieraWhy.map(function (x) { return h('p', { 'class': 'muted', text: x }); })));
+    if (!vi.build) { c.appendChild(h('p', { 'class': 'err', text: L.vieraNoBuild })); return c; }
+    if (!vi.configured) { c.appendChild(h('p', { 'class': 'note', text: L.vieraNeedServer })); return c; }
+    var ta = h('textarea', { rows: '2', placeholder: '192.168.x.y' }); ta.value = (vi.tv || []).join('\n');
+    c.appendChild(h('p', { 'class': 't', text: L.vieraAddr }));
+    c.appendChild(ta);
+    if (vi.discovered && vi.discovered.length) c.appendChild(h('p', { 'class': 'muted', text: L.vieraDiscovered(vi.discovered) }));
+    c.appendChild(h('div', null,
+      h('button', { 'class': 'secondary', disabled: !!busy, onclick: function () { act('viera_discover', {}, L.vieraDiscovering); } },
+        vi.discovered && vi.discovered.length ? L.vieraRescan : L.vieraDiscover),
+      h('button', { 'class': 'secondary', disabled: !!busy, onclick: function () { act('viera_tv', { addresses: ta.value }); } }, L.save)));
+    c.appendChild(h('p', { 'class': vi.running ? '' : 'muted', text: vi.running ? L.vieraRunning(vi.tv) : L.vieraOff }));
+    if (vi.running && vi.ownIp) c.appendChild(h('p', { 'class': 'note', text: L.vieraOwnIp(vi.ownIp) }));
+    c.appendChild(h('p', { 'class': 'muted', text: L.vieraRoot }));
+    c.appendChild(h('button', { 'class': vi.running ? 'secondary' : 'primary', disabled: !!busy, onclick: function () {
+      if (vi.running) { act('viera_stop'); return; }
+      act('viera_tv', { addresses: ta.value }).then(function (d) { if (d.ok) act('viera_start', {}, L.vieraStarting); });
+    } }, vi.running ? L.vieraStop : L.vieraStart));
+    c.appendChild(h('p', { 'class': 'err', text: L.vieraStayOn }));
+    c.appendChild(vieraServiceBox(L, vi));
+    if (REPO) c.appendChild(h('p', null, h('a', { href: 'https://github.com/' + REPO + '/blob/main/docs/install/tv-viera.md',
+      target: '_blank', rel: 'noopener noreferrer' }, L.vieraGuide)));
+    return c;
+  }
+  /* Autostart on boot for the Viera service (ports 53/80 -> root): we generate the unit + config and show the sudo
+     command, we never install a root service silently (see vieraservice.py). */
+  function vieraServiceBox(L, vi) {
+    var sv = vi.service || {}, b = h('div', { 'class': 'note' }, h('p', null, h('strong', { text: L.vieraSvcTitle })));
+    if (!sv.supported) { b.appendChild(h('p', { text: L.vieraSvcUnsupported })); return b; }
+    b.appendChild(h('p', { text: L.vieraSvcText }));
+    if (sv.prepared && sv.commands) {
+      b.appendChild(h('p', { text: sv.installed ? L.vieraSvcInstalled : L.vieraSvcPrepared }));
+      b.appendChild(h('div', { 'class': 'log' }, sv.commands.install));
+      b.appendChild(h('button', { 'class': 'secondary', disabled: !!busy, onclick: function () { act('viera_autostart', { enable: false }); } }, L.vieraSvcRemoveBtn));
+      b.appendChild(h('p', { 'class': 'muted', text: L.vieraSvcRemoveCmd }));
+      b.appendChild(h('div', { 'class': 'log' }, sv.commands.remove));
+    } else {
+      b.appendChild(h('button', { 'class': 'secondary', disabled: !!busy, onclick: function () { act('viera_autostart', { enable: true }); } }, L.vieraSvcPrepare));
+    }
+    return b;
+  }
   function quitCard() {
     var L = t();
     return h('div', { 'class': 'quit' }, h('button', { 'class': 'secondary', disabled: !!busy, onclick: function () {
@@ -639,6 +742,8 @@ dd{margin:0;word-break:break-word}
     EXT.forEach(function (x) { var el = x.card && x.card(step); if (el) v.appendChild(el); });
     var hc = helperCard();
     if (hc) v.appendChild(hc);
+    var vc = vieraCard();
+    if (vc) v.appendChild(vc);
     v.appendChild(quitCard());
     var e = errBox(), b = busyBox();
     if (b) v.insertBefore(b, v.firstChild);
@@ -654,10 +759,11 @@ dd{margin:0;word-break:break-word}
   /*__EXT__*/
 
   // live updates of sync/update logs
-  setInterval(function () { if (!quitted && (step === 4 || step === 5 || (step <= 1 && S && S.helper && S.helper.running)) && !busy) api('state').then(render); }, 2000);
+  setInterval(function () { if (!quitted && (step === 4 || step === 5 || (S && S.helper && S.helper.running) || (S && S.viera && S.viera.running)) && !busy) api('state').then(render); }, 2000);
   api('state').then(function () {
     if (S && S.lang) lang = S.lang; autoStep(); render();
-    if (location.hash === '#helper') { var hc0 = document.getElementById('helper'); if (hc0) hc0.scrollIntoView(); }
+    var frag = location.hash.replace('#', '');
+    if (frag === 'helper' || frag === 'viera') { var el0 = document.getElementById(frag); if (el0) el0.scrollIntoView(); }
   });
 })();
 </script>

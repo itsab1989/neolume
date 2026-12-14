@@ -68,6 +68,11 @@ def _actions(w):
         'helper_tray': lambda a: w.helper_tray(_bool(a.get('on', True))),
         'helper_new_sign': lambda a: w.helper_new_sign(),
         'helper_bg': lambda a: w.helper_bg(_bool(a.get('run', True))),
+        'viera_tv': lambda a: w.viera_set_tv(a.get('addresses')),
+        'viera_discover': lambda a: w.viera_discover(),
+        'viera_start': lambda a: w.viera_start(),
+        'viera_stop': lambda a: w.viera_stop(),
+        'viera_autostart': lambda a: w.viera_autostart(_bool(a.get('enable', True))),
         'finish': lambda a: w.finish(),
         'logout': lambda a: w.reset(),
         'prefs': lambda a: w.set_prefs(_opt_str(a.get('lang')), None if a.get('remember') is None else _bool(a.get('remember'))),
@@ -120,6 +125,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         html = pkgutil.get_data('neosetup', 'ui.html').decode('utf-8')
         html = html.replace('/*__EXT__*/', ext.ui().replace('</script', '<\\/script'))
         html = html.replace('__CSRF__', self.server.csrf).replace('__NONCE__', self.server.nonce).replace('__APP__', brand.name()).replace('__PKG__', brand.package_name())
+        html = html.replace('__REPO__', brand.CURRENT.get('repo') or '')
         html = html.replace('__ACCENT__', brand.CURRENT['accent'].lower()).replace('__SOFT_LIGHT__', brand.CURRENT['softLight']).replace('__SOFT_DARK__', brand.CURRENT['softDark'])
         self._send(200, html.encode('utf-8'), 'text/html; charset=utf-8')
 

@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.27] - 2026-12-14
+
+### Added
+- **Older Panasonic Viera TVs (2015–2016) can run Neolume again.** Panasonic switched off the app servers for these TVs,
+  so their Smart-TV apps stopped working. On the affected models (for example the TX-xxDS600 line) you can now revive one
+  discontinued app tile and point it – through a small helper on a computer in your own home network – at your own Plex
+  instead. It runs the real, full-screen app with the remote (no mouse pointer) in 1080p. This is an **advanced,
+  experimental** route for reviving your own device on your own network; it is **not affiliated with or endorsed by
+  Panasonic or any app vendor**. See the illustrated guide (`docs/install/tv-viera.md`). Home, libraries, remote
+  navigation and Direct Play of H.264 at 1080p are confirmed.
+- These TVs run the app in an old browser engine that is always drawn at 1080p, so to keep it smooth the app defaults
+  them to **fewer animations** and an **instant screensaver change** (no cross-fade). You can change both in Settings.
+  On this TV the firmware keeps the INFO/OPTION/EXIT keys for itself, so the on-screen key hints now show **only the keys
+  that actually work** (the arrows, OK, Return and the four colour keys). None of this changes any other TV.
+
+If an old TV in your home just came back to life, you're welcome to buy me a coffee on
+[Ko-fi](https://ko-fi.com/itsab1989) – entirely optional. ☕
+
 ## [1.0.26] - 2026-12-04
 
 ### Fixed

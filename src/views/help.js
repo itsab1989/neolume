@@ -102,7 +102,10 @@
     U.el('div', 'backdrop', ov.el);
     var box = U.el('div', 'dlg wc', ov.el);
     U.txt('div', 'dt', box, N.t('onb.title'));
-    var list = [['yellow', 'onb.yellow'], ['green', 'onb.green'], ['blue', 'onb.blue'], ['INFO', 'onb.info']];
+    var caps = (N.platform && N.platform.caps) || {};
+    var list = [['yellow', 'onb.yellow'], ['green', 'onb.green'], ['blue', 'onb.blue']];
+    if (caps.keyInfo !== false) list.push(['INFO', 'onb.info']);   // INFO verschweigen, wo die TV-Firmware die Taste abfaengt (NAV-14)
+
     for (var i = 0; i < list.length; i++) {
       var r = U.el('div', 'wc-row hint', box);
       cap(r, list[i][0]);

@@ -161,9 +161,13 @@ def _main(argv=None):
     ap.add_argument('--background', action='store_true', help=argparse.SUPPRESS)    # started by the autostart entry
     ap.add_argument('--detached', action='store_true', help=argparse.SUPPRESS)      # Windows: second start without window
     ap.add_argument('--setup-dir', help=argparse.SUPPRESS)                          # = PLEXNEO_SETUP_DIR (portable use)
-    ap.add_argument('--section', choices=('helper',), help=argparse.SUPPRESS)        # open the page at this card
+    ap.add_argument('--section', choices=('helper', 'viera'), help=argparse.SUPPRESS)  # open the page at this card
+    ap.add_argument('--viera-daemon', help=argparse.SUPPRESS)                          # root autostart (vieraservice.py)
     a = ap.parse_args(argv)
     if a.setup_dir: os.environ['PLEXNEO_SETUP_DIR'] = os.path.abspath(a.setup_dir)
+    if a.viera_daemon:
+        from . import vieraservice
+        return vieraservice.run_daemon(a.viera_daemon)
     if a.install_helper or a.uninstall_helper or a.helper_status:
         return helper_cli(a)
     if a.helper and a.background:

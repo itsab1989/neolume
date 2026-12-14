@@ -53,6 +53,18 @@
       webLogin: false,         // Anmeldung direkt am Geraet auf app.plex.tv (System-Anmeldefenster, N.platform.auth) statt Code
       saverDefault: 5,         // Standard des App-Bildschirmschoners in Minuten (0 = aus); gilt nur, solange das Profil ihn nicht selbst gesetzt hat
       exit: true,              // die App kann sich selbst beenden (Beenden-Dialog, Hinweis "Beenden"); iOS/iPadOS/macOS-Apps nicht
+      saverFx: '',             // Standard-Uebergang des Bildschirmschoners des Geraets ('' = 'fade' wie bisher). Langsame Geraete
+                               // (Panasonic Viera) setzen 'cut' (sofortiger Bildwechsel, keine Animation, ruckelt nie); das Profil
+                               // kann in den Einstellungen jeden Uebergang waehlen (SPEC A12)
+      reduceMotion: false,     // Standard fuer "Weniger Animationen". true = langsame Geraete (z. B. Panasonic Viera im Web-Container
+                               // mit 1080p ohne GPU-Ebenen): Zoom-/Gleiteffekte aus Standard, ruhiger Bildschirmschoner; das Profil
+                               // kann es weiter abschalten (N.fx.setReduced, SPEC A19). false = wie bisher (alle anderen Geraete)
+      keyInfo: true,           // die Fernbedienung hat eine INFO-Taste, die die App erreicht (Hinweis "INFO Details"/"INFO Hilfe").
+                               // false = die Firmware f(z. B. Panasonic Viera) faengt INFO ab, der Hinweis entfaellt (die Details
+                               // erreicht man mit OK, das Info-Panel ist dann nicht erreichbar)
+      keyTools: true,          // die Fernbedienung hat eine TOOLS/OPTIONS-Taste, die die App erreicht (Hinweis "TOOLS Optionen").
+                               // false = die Firmware faengt sie ab; der Hinweis entfaellt (die Aktionen des Menues liegen als
+                               // Schaltflaechen in der Ansicht und auf den Farbtasten)
       hintBar: true,           // Hinweisleiste mit Tastenkappen; false = nie, auch nicht mit Tasten (Computer: Mac, Nutzer 03.11.):
                                // Tasten unter Hilfe › Tastenbelegung, Optionen per Rechtsklick (caps.pointer 'mouse'), keine Zeile "Tastenhinweise"
       glassBars: 'all',        // Einstellung "Transparenz der Leisten" (SPEC BG-2): 'all' = Seitenleiste + Band unten (TV-Layout: Leiste
@@ -140,7 +152,7 @@
     if (p.net && p.net.factory !== null && p.net.factory !== undefined && !isFn(p.net.factory)) e.push('net.factory muss Funktion oder null sein');
     if (p.texts !== undefined && p.texts !== null && !isFn(p.texts)) e.push('texts muss Funktion sein');
     var c = mergeCaps(p.caps);
-    ['tls12', 'touch', 'textInput', 'pip', 'secureStore', 'backgroundAudio', 'setupFile', 'helper', 'plexTvDirect', 'webLogin', 'cellular', 'haptic', 'exit', 'hintBar', 'homeHero', 'liveSubs', 'liveSepAudio', 'liveFmp4'].forEach(function (k) {
+    ['tls12', 'touch', 'textInput', 'pip', 'secureStore', 'backgroundAudio', 'setupFile', 'helper', 'plexTvDirect', 'webLogin', 'cellular', 'haptic', 'exit', 'reduceMotion', 'keyInfo', 'keyTools', 'hintBar', 'homeHero', 'liveSubs', 'liveSepAudio', 'liveFmp4'].forEach(function (k) {
       if (typeof c[k] !== 'boolean') e.push('caps.' + k + ' muss true/false sein');
     });
     if (['sef', 'seek', 'none'].indexOf(c.trick) < 0) e.push('caps.trick ungueltig');
@@ -155,6 +167,7 @@
     if ([true, false, 'all', 'rail'].indexOf(c.glassBars) < 0) e.push('caps.glassBars muss all|rail|false sein');
     if (['ok', 'details'].indexOf(c.cardTap) < 0) e.push('caps.cardTap muss ok|details sein');
     if (['tv', 'fast'].indexOf(c.images) < 0) e.push('caps.images muss tv|fast sein');
+    if (typeof c.saverFx !== 'string') e.push('caps.saverFx muss ein String sein');
     if (typeof c.screen.flex !== 'boolean') e.push('caps.screen.flex muss true/false sein');
     else if (c.screen.flex) {
       // w/h = Mindestgroesse der logischen Flaeche (Querformat 1280x720; Hochformat spaeter schmaler, Nr. 16)

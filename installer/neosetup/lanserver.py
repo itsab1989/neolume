@@ -51,7 +51,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
     def parse_request(self):
         if not http.server.BaseHTTPRequestHandler.parse_request(self): return False
         path = self.path.split('?', 1)[0]
-        if self.server.owner.client_allowed(self.client_address[0], path) and host_ok(self.headers.get('Host')): return True
+        if self.server.owner.client_allowed(self.client_address[0], path) and self.server.owner.host_allowed(self.headers.get('Host')): return True
         self.server.owner.event(self.client_address[0], self.path[:80], 403)
         self.send_error(403); return False
 
@@ -194,9 +194,12 @@ class _HTTP(http.server.ThreadingHTTPServer):
 
 
 class LanServer(object):
-    def __init__(self, name, port, allow=None, lock_path=None, bind='0.0.0.0'):
+    def __init__(self, name, port, allow=None, lock_path=None, bind='0.0.0.0', hosts=None):
         self.name, self.port, self.bind = name, port, bind
         self.allow = set(allow or [])
+        # Extra Host header names this server accepts besides IP literals/localhost. Only the Viera capability sets this
+        # (one discontinued app-container host it is redirected to); every other server keeps the strict IP-only guard.
+        self.hosts = set(h.lower() for h in (hosts or []))
         self.lock_path = lock_path          # first non-loopback client fetching this path becomes the only client
         self.locked_to = None
         self.on_fetch = None                # optional callable(addr, path) after a file was served (wizard: TV got the package)
@@ -231,6 +234,13 @@ class LanServer(object):
         if self.locked_to and addr != self.locked_to and not loop: return False
         if self.lock_path and path is not None and path != self.lock_path and not loop and addr != self.locked_to: return False
         return True
+
+    def host_allowed(self, host):
+        """DNS-rebinding guard: an IP literal/localhost (host_ok), or one of the extra names this server was told to
+        accept (Viera: the redirected app-container host). An absent Host (HTTP/1.0) is allowed by host_ok."""
+        if host_ok(host):
+            return True
+        return bool(self.hosts) and host.strip().split(':', 1)[0].lower() in self.hosts
 
     def unlock(self):
         self.locked_to = None

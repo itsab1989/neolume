@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="628" viewBox="0 0 800 628" role="img" aria-labelledby="t d">
+<title id="t">Netzwerk-Einstellungen: DNS-Adresse von Hand eintragen</title>
+<desc id="d">Skizze der Seite IP-/DNS-Einstellungen des Fernsehers. Oben steht der Menüpfad Menü, Netzwerk, Netzwerk-Verbindung, Manuell. &#8222;DNS-Adresse ermitteln&#8220; steht auf Manuell (1). Als DNS-Adresse ist die Adresse des Helfer-Computers eingetragen, hier als Platzhalter HELPER-IP (2). Der Netzwerkstatus meldet eine erfolgreiche Verbindung (3). Andere Zeilen wie IP-Adresse und Gateway bleiben auf Automatisch und sind ausgegraut.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ff7a1a"/></marker><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2747"/><stop offset="1" stop-color="#0c1127"/></linearGradient></defs>
+<rect x="8" y="8" width="784" height="440" rx="18" fill="#20232a" stroke="#d5d9e0" stroke-width="4"/>
+<rect x="24" y="24" width="752" height="408" rx="4" fill="url(#scr)"/>
+<text x="56" y="72" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="bold" fill="#e8eaed" text-anchor="start">IP-/DNS-Einstellungen</text>
+<text x="56" y="102" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="normal" fill="#9aa7c0" text-anchor="start">Men&#252; &#8250; Netzwerk &#8250; Netzwerk-Verbindung &#8250; Manuell &#8250; IP-/DNS-Einstellungen</text>
+<text x="56" y="146" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#7f8aa3" text-anchor="start">IP-Adresse</text>
+<text x="744" y="146" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#7f8aa3" text-anchor="end">Automatisch</text>
+<line x1="56" y1="162" x2="744" y2="162" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>
+<rect x="48" y="178" width="704" height="46" rx="10" fill="#e8eaed"/>
+<text x="66" y="207" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" fill="#202124" text-anchor="start">DNS-Adresse ermitteln</text>
+<text x="736" y="207" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" fill="#202124" text-anchor="end">Manuell</text>
+<text x="56" y="262" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#e8eaed" text-anchor="start">DNS-Adresse</text>
+<rect x="470" y="238" width="282" height="40" rx="8" fill="#22252a" stroke="#ff7a1a" stroke-width="2.5"/>
+<text x="611" y="264" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" font-weight="bold" fill="#ffffff" text-anchor="middle">&lt;HELPER-IP&gt;</text>
+<text x="56" y="316" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#7f8aa3" text-anchor="start">Subnetzmaske / Gateway</text>
+<text x="744" y="316" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#7f8aa3" text-anchor="end">Automatisch</text>
+<line x1="56" y1="332" x2="744" y2="332" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>
+<text x="56" y="376" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#e8eaed" text-anchor="start">Netzwerkstatus</text>
+<text x="744" y="376" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" fill="#5fd38a" text-anchor="end">&#10003; Verbindung erfolgreich</text>
+<circle cx="32" cy="201" r="13" fill="#ff7a1a" stroke="#ffffff" stroke-width="2"/>
+<text x="32" y="205.94" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.95" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+<circle cx="448" cy="258" r="13" fill="#ff7a1a" stroke="#ffffff" stroke-width="2"/>
+<text x="448" y="262.94" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.95" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+<circle cx="32" cy="370" r="13" fill="#ff7a1a" stroke="#ffffff" stroke-width="2"/>
+<text x="32" y="374.94" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.95" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text>
+<rect x="8" y="460" width="784" height="160" rx="10" fill="#f3f4f6" stroke="#d0d4da" stroke-width="1.5"/>
+<circle cx="32" cy="485" r="11" fill="#ff7a1a" stroke="#ffffff" stroke-width="2"/>
+<text x="32" y="489.18" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.65" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+<text x="52" y="491" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f2328" text-anchor="start">&#8222;DNS-Adresse ermitteln&#8220; auf Manuell stellen.</text>
+<circle cx="32" cy="515" r="11" fill="#ff7a1a" stroke="#ffffff" stroke-width="2"/>
+<text x="32" y="519.18" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.65" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+<text x="52" y="521" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f2328" text-anchor="start">Die Adresse des Helfer-Computers als &#8222;DNS-Adresse&#8220; eintragen (hier als Platzhalter &lt;HELPER-IP&gt;).</text>
+<circle cx="32" cy="545" r="11" fill="#ff7a1a" stroke="#ffffff" stroke-width="2"/>
+<text x="32" y="549.18" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.65" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text>
+<text x="52" y="551" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="normal" fill="#1f2328" text-anchor="start">&#8222;Netzwerkstatus&#8220; zum Testen &#246;ffnen &#8211; die Meldung sollte eine erfolgreiche Internetverbindung best&#228;tigen.</text>
+<text x="24" y="585" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#4b5563" text-anchor="start">Alle anderen Zeilen (IP-Adresse, Subnetzmaske, Gateway) auf Automatisch lassen &#8211; sie sind hier ausgegraut.</text>
+<text x="24" y="607" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">Sp&#228;ter r&#252;ckg&#228;ngig: &#8222;DNS-Adresse ermitteln&#8220; wieder auf Automatisch. (Vereinfachte Skizze &#8211; die Texte k&#246;nnen abweichen.)</text>
+</svg>

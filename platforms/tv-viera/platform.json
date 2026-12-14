@@ -1,0 +1,72 @@
+{
+  "$schema": "../platforms.schema.json",
+  "id": "tv-viera",
+  "name": "Panasonic Viera (2015–2016, revived)",
+  "brand": "Panasonic",
+  "modelFamilies": [
+    "Older Panasonic Viera TVs with switched-off app servers (e.g. TX-xxDS600)"
+  ],
+  "de": {
+    "name": "Panasonic Viera (2015–2016, wiederbelebt)",
+    "modelFamilies": [
+      "Ältere Panasonic-Viera-TVs mit abgeschalteten App-Servern (z. B. TX-xxDS600)"
+    ]
+  },
+  "deviceType": "tv",
+  "osVersions": [
+    "Panasonic Smart TV, plain-HTTP app container (fw 3.040)"
+  ],
+  "route": "web",
+  "installChannel": {
+    "type": "app-container",
+    "needsAccount": "none – a helper on a home computer builds and serves the app; the TV opens a discontinued app tile that loads it",
+    "computerNeededAfterInstall": true
+  },
+  "artifact": {
+    "format": "zip",
+    "name": "{slug}-tv-viera.zip",
+    "signing": "none"
+  },
+  "mediaServers": [
+    "plex"
+  ],
+  "editions": {
+    "public": true,
+    "private": true
+  },
+  "status": "experimental",
+  "lastTested": {
+    "version": "1.0.27",
+    "date": "2026-12-14",
+    "model": "Panasonic TX-32DS600E (Viera, 2016 line, firmware 3.040)",
+    "testPlan": "smoke"
+  },
+  "guide": {
+    "en": "docs/install/tv-viera.md",
+    "de": "docs/install/tv-viera.de.md"
+  },
+  "maintainer": "itsab1989",
+  "features": {
+    "A1": "done",
+    "A2": "done",
+    "A3": "done",
+    "A4": "done",
+    "A5": "done",
+    "A6": "partial",
+    "A7": "done",
+    "A8": "partial",
+    "A9": "partial",
+    "A10": "partial",
+    "A11": "partial",
+    "A12": "partial",
+    "A13": "partial",
+    "A14": "partial",
+    "A15": "done",
+    "A16": "done",
+    "A17": "partial",
+    "A18": "done",
+    "A19": "partial",
+    "A20": "partial"
+  },
+  "notes": "Experimental/advanced. The app core runs in the TV's web engine inside one discontinued app container. A home-computer helper answers one switched-off hostname over LAN and serves our key-mode start page, the web app and setup.json – only to the TV. Not affiliated with Panasonic."
+}

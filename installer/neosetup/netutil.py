@@ -250,3 +250,69 @@ def count_sections(uri, token, get=http_get):
         return int((json.loads(data.decode('utf-8')).get('MediaContainer') or {}).get('size', 0))
     except Exception:
         return None
+
+
+# ---------- SSDP / UPnP discovery (Panasonic Viera, see viera.py) ----------
+# Model: the GDM scan above. Panasonic Viera TVs answer SSDP M-SEARCH and advertise themselves as a Panasonic/VIERA
+# device (SERVER header and the device description carry "Panasonic" / "VIERA"). We use the scan only to pre-fill the
+# TV address field in the Viera panel; the user can always type the address by hand, and nothing depends on it.
+SSDP_ADDR = '239.255.255.250'
+SSDP_PORT = 1900
+SSDP_QUERY = (b'M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: "ssdp:discover"\r\n'
+              b'MX: 2\r\nST: ssdp:all\r\n\r\n')
+
+
+def parse_ssdp(data, sender_ip):
+    """An SSDP reply (HTTP/1.1 200 or a NOTIFY) -> the sender's IP if it looks like a Panasonic Viera, else None.
+    We only read the text headers (SERVER / ST / USN / LOCATION) for "panasonic" or "viera"; only private IPv4
+    senders are accepted (a public answer is never used). No follow-up request is made - this stays cheap and offline-safe."""
+    try: text = data.decode('utf-8', 'replace')
+    except AttributeError: return None
+    low = text.lower()
+    if 'panasonic' not in low and 'viera' not in low: return None
+    if not is_private_ipv4(sender_ip): return None
+    return sender_ip
+
+
+def ssdp_discover(timeout=2.0):
+    """Short SSDP scan of the LAN for Panasonic Viera TVs -> list of candidate private IPv4 addresses (deduped, order
+    kept). Never blocks for long and never raises on a missing/odd network (returns []); the UI must not depend on it."""
+    found, seen = [], set()
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        try: s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+        except OSError: pass
+        s.settimeout(timeout)
+        for target in (SSDP_ADDR, '255.255.255.255'):
+            try: s.sendto(SSDP_QUERY, (target, SSDP_PORT))
+            except OSError: pass
+        while True:
+            try: data, (addr, _) = s.recvfrom(4096)
+            except (socket.timeout, OSError): break
+            ip = parse_ssdp(data, addr)
+            if ip and ip not in seen:
+                seen.add(ip); found.append(ip)
+    finally:
+        s.close()
+    return found
+
+
+def upstream_dns(resolv='/etc/resolv.conf'):
+    """Best guess for the home resolver the Viera DNS forwards every other query to: the first non-loopback
+    `nameserver` in /etc/resolv.conf, else the first one listed, else None (the caller falls back to its own LAN IP).
+    On macOS /etc/resolv.conf mirrors the active resolver, so this is the router/ISP DNS the TV would use anyway."""
+    try:
+        with open(resolv, encoding='ascii', errors='replace') as f:
+            lines = f.read(64 << 10).splitlines()
+    except OSError:
+        return None
+    fallback = None
+    for ln in lines:
+        ln = ln.strip()
+        if ln.startswith('nameserver'):
+            parts = ln.split()
+            if len(parts) >= 2 and _ip(parts[1]):
+                fallback = fallback or parts[1]
+                if not parts[1].startswith('127.'): return parts[1]
+    return fallback

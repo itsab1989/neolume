@@ -56,7 +56,15 @@
   /* list: [{k:'red'|'green'|'yellow'|'blue'|'ret'|'INFO'|'TOOLS'|'DIGITS', t:'hint.key'}] */
   var NEEDS = { 'hint.exit': 'exit' };
   function direct() { return !!(N.input && N.input.direct && N.input.direct()); }
-  function usable(d) { var c = N.platform && N.platform.caps, n = d && NEEDS[d.t]; return !n || !c || c[n] !== false; }
+  function usable(d) {
+    var c = N.platform && N.platform.caps;
+    // Tasten, die die Firmware mancher Geraete abfaengt (Panasonic Viera: INFO/TOOLS) – der Hinweis entfaellt, sonst zeigt
+    // die Leiste eine Taste, die nichts tut (caps.keyInfo/keyTools false)
+    if (c && d && d.k === 'INFO' && c.keyInfo === false) return false;
+    if (c && d && d.k === 'TOOLS' && c.keyTools === false) return false;
+    var n = d && NEEDS[d.t];
+    return !n || !c || c[n] !== false;
+  }
   /* rein (getestet): Eintraege, die gezeigt werden – Finger/Maus: keine; sonst ohne Aenderung dieselbe Liste (kein neues Array am TV) */
   H.pick = function (list) {
     list = list || [];

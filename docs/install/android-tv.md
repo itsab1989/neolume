@@ -1,6 +1,6 @@
 # Installing Neolume on Android TV / Google TV – step by step
 
-[Deutsche Fassung](android-tv.de.md) · [FAQ](../FAQ.md) · [Samsung 2014 guide](../INSTALL.md) · [Back to the overview](../../README.md)
+[Deutsche Fassung](android-tv.de.md) · [FAQ](../FAQ.md) · [Samsung 2014 guide](../INSTALL.md) · [Panasonic Viera guide](tv-viera.md) · [Back to the overview](../../README.md)
 
 This guide is written for people **without any technical background**. Follow it from top to bottom; every button on the
 remote and every menu on the TV is named, and the important screens are shown as drawings. Plan about **15 minutes** the

@@ -450,7 +450,8 @@
   function run() {
     var r = ready;
     ready = null; busy = true; cyc++; shown++; mvTok++; mark('stage');
-    var fx = force || SL.fx(setting('saverFx', 'fade'), N.fx.reduced(), rnd, lastFx), D = FXS[fx], F = front(), B = back();
+    var dfx = (N.platform && N.platform.caps && N.platform.caps.saverFx) || 'fade';   // langsame Geraete: 'cut' (Panasonic Viera)
+    var fx = force || SL.fx(setting('saverFx', dfx), N.fx.reduced(), rnd, lastFx), D = FXS[fx], F = front(), B = back();
     lastFx = fx;
     nextAt = now() + interval();
     /* TV-Nachmessung 28.10.: der Info-Block wurde MITTEN im Bilduebergang umgesetzt (Text + Lage neu = Ebene neu malen, 47–78 ms).

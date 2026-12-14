@@ -1,11 +1,14 @@
 """Setup state machine behind the web UI. Holds tokens in memory only; public_state() never contains tokens."""
 import concurrent.futures
+import json
+import os
+import re
 import time
 import uuid
 
 from . import brand
 from . import helper as helpermod
-from . import ext, netutil, package, service, settings
+from . import ext, netutil, package, service, settings, viera, vieraservice
 from .lanserver import LanServer, SYNC_PORT, UPDATE_PORT, port_in_use, sync_files, update_files
 from .plextv import PlexError, PlexTV, build_profiles
 
@@ -22,7 +25,9 @@ class StepError(Exception):
 class Wizard(object):
     def __init__(self, base_loader, extras=None, prefs=None, plextv_factory=PlexTV, http_get=netutil.http_get,
                  gdm=netutil.gdm_discover, lan_ip=netutil.own_lan_ip, sync_port=SYNC_PORT, update_port=UPDATE_PORT,
-                 settings_file=None, helper_file=None, helper_fetch=None, service_ctx=None):
+                 settings_file=None, helper_file=None, helper_fetch=None, service_ctx=None,
+                 ssdp=netutil.ssdp_discover, viera_www=None, viera_factory=viera.VieraServer,
+                 viera_store_file=None, viera_upstream=None):
         prefs = prefs or {}
         self.base_loader = base_loader          # callable -> list of (name, bytes) (release package entries)
         self.settings_file = settings_file
@@ -54,6 +59,16 @@ class Wizard(object):
         self._service_ctx = service_ctx        # installed helper (service.py); created on first use
         self.service_report = None             # last install/remove report for the page
         self.sign_new = False                  # "Create a new signing key" pressed, no app package with it yet
+        # Panasonic Viera capability (experimental, viera.py): runs while the program is open; survives finish() like the
+        # in-process helper (it keeps its OWN copy of setup.json), stopped on shutdown()/quit.
+        self.ssdp = ssdp
+        self.viera_www = viera_www              # explicit built dir; None -> dist/tv-viera/<brand> next to this checkout
+        self.viera_factory = viera_factory
+        self.viera_store_file = viera_store_file
+        self.viera_upstream = viera_upstream
+        self.viera = None                       # running VieraServer (or None)
+        self.viera_tv = []                      # configured TV addresses (private IPv4, one or several)
+        self.viera_discovered = []              # last SSDP discovery result (candidate IPs)
         self.reset()
 
     # ---------- helpers ----------
@@ -439,9 +454,127 @@ class Wizard(object):
         self.helper = None
         if not self.update.files: self.update.stop()
 
+    # ---------- Panasonic Viera (experimental): viera.py engine wired to the signed-in state ----------
+    def _viera_www_dir(self):
+        """The built tv-viera web app for this brand: dist/tv-viera/<brand> in the repo checkout (override: viera_www)."""
+        if self.viera_www: return self.viera_www
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        return os.path.join(root, 'dist', 'tv-viera', brand.CURRENT['id'])
+
+    def _viera_has_profiles(self):
+        return any(p.get('include') and p.get('token') and p.get('kind') in ('owner', 'home') for p in self.profiles)
+
+    def _viera_ctx(self):
+        return self.service_ctx()
+
+    def viera_setup_text(self):
+        """The setup.json TEXT for the chosen server + profiles - the SAME tokens/server the Samsung package embeds
+        (package.make_config / the build() path), produced from the signed-in state. The Viera web server serves this
+        text to the configured TV only (viera.py enforces it). No computer/helper block: the Viera app reads it directly."""
+        self._need('server')
+        cfg = package.make_config(self.client_id, self.server, self.uris, self.profiles, others=self.others)
+        if not cfg.get('profiles'): raise StepError('no_profiles')
+        return json.dumps(cfg, indent=1, ensure_ascii=False)
+
+    def _viera_addrs(self, addresses):
+        if isinstance(addresses, str):
+            parts = re.split(r'[\s,]+', addresses.strip())
+        elif isinstance(addresses, list):
+            parts = []
+            for a in addresses:
+                if not isinstance(a, str): raise StepError('bad_input')
+                parts += re.split(r'[\s,]+', a.strip())
+        else:
+            raise StepError('bad_input')
+        return [p for p in parts if p]
+
+    def viera_set_tv(self, addresses):
+        """Validate the TV address(es): one or several private IPv4 addresses (several Panasonic TVs share one helper).
+        A public address is refused (the tokens must never leave the home network)."""
+        ips = self._viera_addrs(addresses)
+        for ip in ips:
+            if not netutil.is_private_ipv4(ip): raise StepError('bad_input')
+        self.viera_tv = list(dict.fromkeys(ips))      # dedupe, keep order
+        return self.viera_tv
+
+    def viera_discover(self):
+        """Scan the LAN for a Panasonic Viera via SSDP/UPnP; returns candidate private IPv4 addresses to pre-fill the
+        field. Never blocks the UI for long and never raises on no network (returns []); pre-fills only when nothing set."""
+        try: ips = self.ssdp()
+        except OSError: ips = []
+        ips = [ip for ip in dict.fromkeys(ips or []) if netutil.is_private_ipv4(ip)]
+        self.viera_discovered = ips
+        if ips and not self.viera_tv: self.viera_tv = list(ips)
+        return ips
+
+    def _viera_own_ip(self):
+        towards = None
+        if self.uris:
+            try: towards = self.uris[0].split('//', 1)[1].rsplit(':', 1)[0]
+            except IndexError: towards = None
+        return self.computer_ip or self.lan_ip(towards)
+
+    def viera_start(self):
+        """Start the Viera DNS (:53) + web server (:80) for the configured TV(s). Reports clearly if the built dir is
+        absent (building it is out of scope) or the ports need root."""
+        if self.viera and self.viera.running: return self.viera_state()
+        setup_text = self.viera_setup_text()                   # raises no_server / no_profiles
+        if not self.viera_tv: raise StepError('no_tv')
+        www = self._viera_www_dir()
+        if not os.path.isfile(os.path.join(www, 'index.html')): raise StepError('no_build', www)
+        own = self._viera_own_ip()
+        if not own: raise StepError('no_lan_ip')
+        upstream = self.viera_upstream or netutil.upstream_dns() or own
+        store = self.viera_store_file or os.path.join(settings.settings_dir(), 'viera-store.json')
+        srv = self.viera_factory(www, setup_text, brand.CURRENT['id'], list(self.viera_tv), own, upstream, store)
+        try:
+            srv.start()
+        except OSError as e:
+            busy = getattr(e, 'errno', 0) in (48, 98, 10048) or port_in_use(80)
+            raise StepError('port_busy' if busy else 'port_denied', '53/80')
+        self.viera = srv
+        return self.viera_state()
+
+    def viera_stop(self):
+        if self.viera:
+            self.viera.stop()
+        self.viera = None
+
+    def viera_autostart(self, enable):
+        """Prepare (or remove) the root autostart files (vieraservice.py). Preparing writes a root-only config + a unit
+        the user loads with sudo; it needs no root itself. Returns the service state (incl. the sudo commands to show)."""
+        ctx = self._viera_ctx()
+        if not enable:
+            return vieraservice.remove(ctx)
+        if not vieraservice.status(ctx)['supported']: raise StepError('viera_unsupported')
+        if not self.viera_tv: raise StepError('no_tv')
+        www = self._viera_www_dir()
+        if not os.path.isfile(os.path.join(www, 'index.html')): raise StepError('no_build', www)
+        own = self._viera_own_ip()
+        if not own: raise StepError('no_lan_ip')
+        cfg = {'tvIps': list(self.viera_tv), 'www': www, 'ownIp': own,
+               'upstream': self.viera_upstream or netutil.upstream_dns() or own,
+               'brand': brand.CURRENT['id'], 'setupText': self.viera_setup_text()}
+        return vieraservice.prepare(ctx, cfg)
+
+    def viera_state(self):
+        """Page state for the Viera panel (never tokens): configured?, running?, TV + discovered addresses, own LAN IP,
+        whether the built dir is present, and the autostart (service) state with its sudo commands."""
+        www = self._viera_www_dir()
+        try: svc = vieraservice.status(self._viera_ctx())
+        except Exception: svc = {'os': service.platform_key(), 'supported': False, 'prepared': False, 'installed': False, 'error': True}
+        return {'experimental': True, 'host': viera.VIERA_HOST,
+                'configured': bool(self.server) and self._viera_has_profiles(),
+                'running': bool(self.viera and self.viera.running),
+                'tv': list(self.viera_tv), 'discovered': list(self.viera_discovered),
+                'ownIp': self._viera_own_ip(),
+                'build': os.path.isfile(os.path.join(www, 'index.html')), 'buildDir': www,
+                'service': svc}
+
     def finish(self):
         """Setup done: stop the sync server and drop all setup tokens from memory (the TV has its copy). A running
-        optional helper keeps its own plex.tv tokens of the chosen profiles (memory, or the 0600 file if remembered)."""
+        optional helper keeps its own plex.tv tokens of the chosen profiles (memory, or the 0600 file if remembered).
+        A running Viera server keeps its own copy of setup.json too and is only stopped on shutdown()/quit."""
         self.sync_stop()
         self.reset()
 
@@ -449,6 +582,7 @@ class Wizard(object):
         """Program ends (Ctrl+C or the "Quit" button): stop every server and forget all tokens in memory."""
         self.sync_stop()
         self.helper_stop()
+        self.viera_stop()
         self.update.set_files({})
         self.update.stop()
         self.reset()
@@ -497,5 +631,6 @@ class Wizard(object):
                        'port': self.update.port, 'profiles': self.helper_store.summary() if self.helper_store else [],
                        'skipped': self.helper_skipped, 'events': ev(self.update) if self.update.api else [],
                        'service': self.service_state(), 'report': self.service_report, 'signNew': self.sign_new},
+            'viera': self.viera_state(),
             'ext': ext.state(self),
         }
