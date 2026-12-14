@@ -13,12 +13,24 @@ The setup program is pure Python 3 standard library (`installer/neosetup/`). A r
 | `<slug>-setup-linux-x64` | `ubuntu-22.04` | one-file binary (glibc 2.35+, so it also runs on Debian 12 / Raspberry Pi OS 12) |
 | `<slug>-setup-linux-arm64` | `ubuntu-22.04-arm` | same, ARM64 |
 | `<slug>-setup.pyz` | `ubuntu-22.04` | zipapp, runs with any Python 3.8+ (`python3 <slug>-setup.pyz`) |
+| `<slug>-tv-viera.zip` | maintainer, by hand | Viera web app for the experimental Panasonic path (see below); not built by CI |
 | `SHA256SUMS` | | `sha256sum -c SHA256SUMS` format |
 | `ghcr.io/<owner>/<slug>-setup:<version>` and `:latest` | `ubuntu-latest` + QEMU | helper-only image, `linux/amd64`, `linux/arm64`, `linux/arm/v7` |
 
 Every form embeds the same TV app package (`neosetup/payload/app.zip`, the minified release build, plus
 `neosetup/payload/brand.json`, the brand it was built with). The Docker
 image does not need it: it runs only the optional helper.
+
+**Viera web app (experimental Panasonic path).** Its TV-side sources are private, so CI cannot build it. It is a separate
+release file `<slug>-tv-viera.zip` that only Viera users load: the helper downloads it from
+`releases/download/v<version>/` on the first start of the Viera service and checks it against the line in `SHA256SUMS`
+of the same release; offline users pick it by hand in the page. The zip carries `viera-build.json` (version + brand); the
+helper accepts only its own version and brand and unpacks it into `<settings folder>/viera-www/<version>/`. Build it
+without `local.json`: `PN_BRAND=<id> sh platforms/tv-viera/build-www.sh`, then
+`python3 installer/build.py viera-zip --brand <id>` (→ `dist-setup/<slug>-tv-viera.zip`; same `local.json` check as the
+payload), attach it to the release and re-upload `SHA256SUMS` with its line. When `dist/tv-viera/<brand>` exists,
+`build.py payload` also embeds it as `neosetup/payload/viera.zip` (private/repo builds need no download); otherwise the
+payload has none and nothing in CI changes.
 
 ## The name: brand profile
 Artifact and image names, the app name and the repo link come from the **brand profile** (`brand/<id>.json`, keys
@@ -59,6 +71,7 @@ python3 installer/build.py pyz              # -> dist-setup/neolume-setup.pyz
 python3 -m pip install pyinstaller          # or pipx; then run build.py with THAT interpreter:
 python3 installer/build.py exe              # -> dist-setup/neolume-setup-<os>-<cpu>[.exe|.zip] for this machine only
 python3 installer/build.py sums             # -> dist-setup/SHA256SUMS
+python3 installer/build.py viera-zip        # -> dist-setup/<slug>-tv-viera.zip (needs dist/tv-viera/<brand>, see above)
 python3 installer/smoke_test.py dist-setup/neolume-setup-linux-x64          # or: python3 installer/smoke_test.py python3 dist-setup/neolume-setup.pyz
 ```
 PyInstaller cannot cross-compile: each OS/CPU binary is built on that OS/CPU. **Build release artifacts in a clean

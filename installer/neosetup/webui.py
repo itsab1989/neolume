@@ -7,13 +7,14 @@ import secrets
 import socketserver
 import threading
 
-from . import brand, ext
+from . import brand, ext, vierawww
 from .netutil import json_loads
 from .package import PackageError
 from .plextv import PlexError
 from .wizard import StepError
 
 MAX_BODY = 64 << 10
+MAX_UPLOAD = vierawww.MAX_ZIP          # /api/viera_upload: the Viera package the user picked (raw bytes)
 
 
 class UIServer(http.server.ThreadingHTTPServer):
@@ -139,6 +140,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.path.startswith('/api/'): return self._json(404, {'ok': False, 'error': 'not_found'})
         try: n = int(self.headers.get('Content-Length') or 0)
         except ValueError: n = -1
+        if self.path == '/api/viera_upload': return self._upload(n)
         if n < 0 or n > MAX_BODY: return self._json(413, {'ok': False, 'error': 'too_large'})
         if (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/json':
             return self._json(415, {'ok': False, 'error': 'content_type'})
@@ -165,4 +167,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except (StepError, PlexError, PackageError) as e:
             return self._json(200, {'ok': False, 'error': e.code, 'detail': str(e.detail)[:200], 'state': w.public_state()})
         except Exception as e:                     # never leak tracebacks/tokens into the page
+            return self._json(500, {'ok': False, 'error': 'internal', 'detail': type(e).__name__})
+
+    def _upload(self, n):
+        """The Viera package picked by hand ("Choose the Viera package yourself…"): raw zip bytes, after the same Host,
+        Origin and CSRF checks as every action (do_POST), with its own size limit and content type."""
+        if n <= 0 or n > MAX_UPLOAD: return self._json(413, {'ok': False, 'error': 'too_large', 'detail': '%d MB' % (MAX_UPLOAD >> 20)})
+        if (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/octet-stream':
+            return self._json(415, {'ok': False, 'error': 'content_type'})
+        data, left = [], n
+        while left > 0:
+            chunk = self.rfile.read(min(left, 1 << 20))
+            if not chunk: return self._json(400, {'ok': False, 'error': 'bad_input'})
+            data.append(chunk); left -= len(chunk)
+        w = self.server.wizard
+        try:
+            with self.server.lock:
+                res = w.viera_upload(b''.join(data))
+                st = w.public_state()
+            return self._json(200, {'ok': True, 'result': res, 'state': st})
+        except StepError as e:
+            return self._json(200, {'ok': False, 'error': e.code, 'detail': str(e.detail)[:200], 'state': w.public_state()})
+        except Exception as e:
             return self._json(500, {'ok': False, 'error': 'internal', 'detail': type(e).__name__})

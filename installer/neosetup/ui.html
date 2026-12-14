@@ -183,7 +183,13 @@ dd{margin:0;word-break:break-word}
       vieraRoot: 'Hinweis: Die Ports 53 und 80 brauchen Administratorrechte. Starte dieses Programm dafür mit sudo (Linux/Mac) bzw. als Administrator, sonst lässt sich der Dienst nicht starten.',
       vieraStayOn: 'Wichtig: Dieser Computer muss eingeschaltet bleiben. Ist er aus oder der Dienst gestoppt, findet der Fernseher den Hostnamen nicht mehr und die Viera-App erreicht Plex nicht mehr – bis du am Fernseher den DNS-Server wieder zurückstellst. Alles Übrige am Fernseher bleibt davon unberührt.',
       vieraNeedServer: 'Bitte zuerst oben einen Plex-Server und Profile wählen – daraus entstehen die Zugangsdaten, die der Fernseher bekommt.',
-      vieraNoBuild: 'Die Viera-App ist in diesem Programm nicht gebaut (der Ordner dist/tv-viera/… fehlt).',
+      vieraWwwDownload: function (n) { return 'Die Viera-App (die Startseite und __APP__ für den Fernseher) ist nicht in diesem Programm enthalten, weil nur Panasonic-Nutzer sie brauchen. Beim ersten Start des Viera-Dienstes lädt das Programm sie einmalig von GitHub (Datei ' + n + ', ein paar MB) und prüft sie mit der Prüfsumme der Veröffentlichung.'; },
+      vieraPkgChoose: 'Viera-Paket selbst auswählen …',
+      vieraPkgText: function (n) { return 'Für Computer, die GitHub nicht erreichen: Lade auf der Release-Seite die Datei ' + n + ' herunter (notfalls auf einem anderen Gerät, dann z. B. per USB-Stick herüberholen) und wähle sie hier aus. Das Programm prüft, ob sie zu dieser Version passt, und entpackt sie.'; },
+      vieraPkgPage: 'Release-Seite öffnen',
+      vieraPkgLoading: 'Prüfe und entpacke das Viera-Paket …',
+      vieraPkgOk: function (v, sha) { return 'Viera-Paket für Version ' + v + ' übernommen. Zum Vergleich mit der Datei SHA256SUMS auf der Release-Seite – SHA-256: ' + sha; },
+      vieraLoading: 'Lade die Viera-App (einmalig) und starte den Dienst …',
       vieraGuide: 'Anleitung zur Einrichtung',
       vieraSvcTitle: 'Automatisch beim Hochfahren starten',
       vieraSvcText: 'Der Viera-Dienst braucht die Ports 53 und 80 und damit Administratorrechte. Dieses Programm installiert deshalb nichts heimlich, sondern legt die passende Autostart-Datei und eine Konfiguration (nur für dich lesbar) an. Danach führst du einmal den angezeigten Befehl mit sudo aus – ab dann läuft der Dienst bei jedem Hochfahren als Administrator.',
@@ -201,7 +207,15 @@ dd{margin:0;word-break:break-word}
         no_app: 'App-Dateien fehlen in diesem Programm.', incomplete: 'Das App-Paket ist unvollständig.',
         extra_missing: 'Datei nicht gefunden:', extra_not_app: 'Keine TV-App:', extra_bad_name: 'Ungültiger Name:',
         http401: 'Plex hat die Anmeldung abgelehnt. Bitte neu anmelden.', no_helper: 'Der Helfer ist noch nicht eingerichtet (Übersicht → „Helfer einrichten“ → „App-Paket erstellen“).', helper_background: 'Der Helfer läuft schon dauerhaft im Hintergrund – hier nicht noch einmal starten.', not_installed: 'Der Helfer ist nicht dauerhaft installiert.', bad_input: 'Ungültige Eingabe.', csrf: 'Sitzung abgelaufen – bitte die Seite neu laden.',
-        no_tv: 'Bitte zuerst die IP-Adresse des Fernsehers eintragen (oder „Fernseher suchen“).', no_build: 'Die Viera-App ist in diesem Programm nicht gebaut – der Ordner dist/tv-viera/… fehlt.', viera_unsupported: 'Den Autostart für den Viera-Dienst gibt es nur auf Mac und Linux.',
+        no_tv: 'Bitte zuerst die IP-Adresse des Fernsehers eintragen (oder „Fernseher suchen“).', no_build: 'Die Viera-App ist noch nicht da. Starte den Viera-Dienst (dann wird sie geladen) oder nutze „Viera-Paket selbst auswählen …“.', viera_unsupported: 'Den Autostart für den Viera-Dienst gibt es nur auf Mac und Linux.',
+        viera_offline: 'Die Viera-App ließ sich nicht von GitHub laden (keine Internetverbindung?). Versuche es später erneut oder lade das Paket selbst: Release-Seite → Datei herunterladen → „Viera-Paket selbst auswählen …“.',
+        viera_not_found: 'Auf der Release-Seite dieser Version gibt es (noch) kein Viera-Paket. Bitte später erneut versuchen oder ein passendes Paket über „Viera-Paket selbst auswählen …“ einlesen.',
+        viera_nosum: 'Die Prüfsummen-Datei SHA256SUMS der Veröffentlichung enthält kein Viera-Paket – aus Sicherheitsgründen wird nichts geladen. Bitte später erneut versuchen oder „Viera-Paket selbst auswählen …“ nutzen.',
+        viera_hash: 'Die geladene Viera-App stimmt nicht mit ihrer Prüfsumme überein (Download beschädigt oder verändert) und wurde verworfen. Bitte erneut versuchen.',
+        viera_pkg_version: function (d) { var p = String(d || '').split('|'); return 'Dieses Viera-Paket gehört zu Version ' + p[0] + ', dein Programm ist Version ' + (p[1] || '?') + '. Bitte das passende Paket von der Release-Seite der Version ' + (p[1] || '?') + ' laden.'; },
+        viera_pkg_brand: 'Dieses Viera-Paket gehört zu einer anderen Ausgabe der App. Bitte das Paket von der Release-Seite dieses Programms laden.',
+        viera_pkg_bad: 'Diese Datei ist kein Viera-Paket (es fehlt viera-build.json oder index.html). Bitte die Datei …-tv-viera.zip von der Release-Seite wählen.',
+        viera_disk: 'Die Viera-App ließ sich im Einstellungsordner nicht speichern:', content_type: 'Die Datei konnte nicht übertragen werden. Bitte die Seite neu laden und erneut versuchen.',
         not_logged_in: 'Bitte zuerst bei Plex anmelden.', no_server: 'Bitte zuerst einen Server wählen.', no_package: 'Bitte zuerst das App-Paket erstellen.',
         no_pin: 'Bitte die Anmeldung neu starten.', parse: 'plex.tv hat unerwartet geantwortet. Bitte später erneut versuchen.',
         httpOther: 'plex.tv hat einen Fehler gemeldet. Bitte später erneut versuchen.', offline: 'Das Programm antwortet nicht mehr. Läuft es noch? Sonst neu starten.',
@@ -325,7 +339,13 @@ dd{margin:0;word-break:break-word}
       vieraRoot: 'Note: ports 53 and 80 need administrator rights. Start this program with sudo (Linux/Mac) or as an administrator, otherwise the service cannot start.',
       vieraStayOn: 'Important: this computer must stay on. If it is off or the service is stopped, the TV can no longer resolve the hostname and the Viera app can no longer reach Plex – until you set the DNS server back on the TV. Everything else on the TV is unaffected.',
       vieraNeedServer: 'Please choose a Plex server and profiles above first – that is where the access data for the TV comes from.',
-      vieraNoBuild: 'The Viera app is not built in this program (the folder dist/tv-viera/… is missing).',
+      vieraWwwDownload: function (n) { return 'The Viera app (the start page and __APP__ for the TV) is not included in this program, because only Panasonic users need it. The first time you start the Viera service, the program downloads it once from GitHub (file ' + n + ', a few MB) and checks it against the checksum of the release.'; },
+      vieraPkgChoose: 'Choose the Viera package yourself …',
+      vieraPkgText: function (n) { return 'For computers that cannot reach GitHub: on the release page, download the file ' + n + ' (on another device if needed, then bring it over, e.g. on a USB stick) and choose it here. The program checks that it matches this version and unpacks it.'; },
+      vieraPkgPage: 'Open the release page',
+      vieraPkgLoading: 'Checking and unpacking the Viera package …',
+      vieraPkgOk: function (v, sha) { return 'Viera package for version ' + v + ' taken over. To compare with the SHA256SUMS file on the release page – SHA-256: ' + sha; },
+      vieraLoading: 'Downloading the Viera app (once) and starting the service …',
       vieraGuide: 'Setup guide',
       vieraSvcTitle: 'Start automatically on boot',
       vieraSvcText: 'The Viera service needs ports 53 and 80 and therefore administrator rights. So this program installs nothing silently; it writes the matching autostart file and a config (readable only by you). You then run the shown command once with sudo – from then on the service runs on every boot as administrator.',
@@ -343,7 +363,15 @@ dd{margin:0;word-break:break-word}
         no_app: 'App files are missing in this program.', incomplete: 'The app package is incomplete.',
         extra_missing: 'File not found:', extra_not_app: 'Not a TV app:', extra_bad_name: 'Invalid name:',
         http401: 'Plex refused the sign-in. Please sign in again.', no_helper: 'The helper is not set up yet (Summary → “Set up the helper” → “Create app package”).', helper_background: 'The helper is already running permanently in the background – do not start it here a second time.', not_installed: 'The helper is not installed permanently.', bad_input: 'Invalid input.', csrf: 'Session expired – please reload the page.',
-        no_tv: 'Please enter the TV’s IP address first (or use “Search for the TV”).', no_build: 'The Viera app is not built in this program – the folder dist/tv-viera/… is missing.', viera_unsupported: 'Autostart for the Viera service is only available on Mac and Linux.',
+        no_tv: 'Please enter the TV’s IP address first (or use “Search for the TV”).', no_build: 'The Viera app is not here yet. Start the Viera service (it is downloaded then) or use “Choose the Viera package yourself …”.', viera_unsupported: 'Autostart for the Viera service is only available on Mac and Linux.',
+        viera_offline: 'The Viera app could not be downloaded from GitHub (no internet connection?). Try again later or get the package yourself: release page → download the file → “Choose the Viera package yourself …”.',
+        viera_not_found: 'The release page of this version has no Viera package (yet). Please try again later or load a matching package with “Choose the Viera package yourself …”.',
+        viera_nosum: 'The checksum file SHA256SUMS of the release does not list a Viera package – for safety nothing is downloaded. Please try again later or use “Choose the Viera package yourself …”.',
+        viera_hash: 'The downloaded Viera app does not match its checksum (download damaged or altered) and was discarded. Please try again.',
+        viera_pkg_version: function (d) { var p = String(d || '').split('|'); return 'This Viera package belongs to version ' + p[0] + ', your program is version ' + (p[1] || '?') + '. Please download the matching package from the release page of version ' + (p[1] || '?') + '.'; },
+        viera_pkg_brand: 'This Viera package belongs to a different edition of the app. Please download the package from the release page of this program.',
+        viera_pkg_bad: 'This file is not a Viera package (viera-build.json or index.html is missing). Please choose the file …-tv-viera.zip from the release page.',
+        viera_disk: 'The Viera app could not be saved in the settings folder:', content_type: 'The file could not be sent. Please reload the page and try again.',
         not_logged_in: 'Please sign in with Plex first.', no_server: 'Please choose a server first.', no_package: 'Please create the app package first.',
         no_pin: 'Please start the sign-in again.', parse: 'plex.tv sent an unexpected answer. Please try again later.',
         httpOther: 'plex.tv reported an error. Please try again later.', offline: 'The program does not answer any more. Is it still running? Otherwise start it again.',
@@ -373,9 +401,10 @@ dd{margin:0;word-break:break-word}
     }
     return el;
   }
-  function api(action, args) {
-    return fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Neo-Csrf': CSRF },
-      body: JSON.stringify(args || {}), credentials: 'same-origin' })
+  function api(action, args) { return post(action, JSON.stringify(args || {}), 'application/json'); }
+  function post(action, body, ctype) {
+    return fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': ctype, 'X-Neo-Csrf': CSRF },
+      body: body, credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d.state) S = d.state;
@@ -387,7 +416,8 @@ dd{margin:0;word-break:break-word}
   }
   function errText(code, detail) {
     var e = t().errors, msg = e[code] || (/^http\d+$/.test(code || '') ? e.httpOther + ' (' + code.slice(4) + ')' : e.other + ' ' + code);
-    return msg + (detail && e[code] && /^(extra_|unsafe_entry|too_large)/.test(code) ? ' ' + detail : '');
+    if (typeof msg === 'function') return msg(detail);
+    return msg + (detail && e[code] && /^(extra_|unsafe_entry|too_large|viera_disk)/.test(code) ? ' ' + detail : '');
   }
   function act(action, args, label) {
     busy = label || '…'; render();
@@ -684,7 +714,9 @@ dd{margin:0;word-break:break-word}
       h('p', { 'class': 'muted', text: L.vieraText }));
     c.appendChild(h('details', null, h('summary', { text: L.vieraWhat }),
       L.vieraWhy.map(function (x) { return h('p', { 'class': 'muted', text: x }); })));
-    if (!vi.build) { c.appendChild(h('p', { 'class': 'err', text: L.vieraNoBuild })); return c; }
+    if (vi.www === 'download') c.appendChild(vieraPackageBox(L, vi));
+    var lp = vi.lastPackage;
+    if (lp && lp.source === 'manual') c.appendChild(h('p', { 'class': 'note', text: L.vieraPkgOk(lp.version, lp.sha256) }));
     if (!vi.configured) { c.appendChild(h('p', { 'class': 'note', text: L.vieraNeedServer })); return c; }
     var ta = h('textarea', { rows: '2', placeholder: '192.168.x.y' }); ta.value = (vi.tv || []).join('\n');
     c.appendChild(h('p', { 'class': 't', text: L.vieraAddr }));
@@ -699,13 +731,31 @@ dd{margin:0;word-break:break-word}
     c.appendChild(h('p', { 'class': 'muted', text: L.vieraRoot }));
     c.appendChild(h('button', { 'class': vi.running ? 'secondary' : 'primary', disabled: !!busy, onclick: function () {
       if (vi.running) { act('viera_stop'); return; }
-      act('viera_tv', { addresses: ta.value }).then(function (d) { if (d.ok) act('viera_start', {}, L.vieraStarting); });
+      act('viera_tv', { addresses: ta.value }).then(function (d) { if (d.ok) act('viera_start', {}, vi.www === 'download' ? L.vieraLoading : L.vieraStarting); });
     } }, vi.running ? L.vieraStop : L.vieraStart));
     c.appendChild(h('p', { 'class': 'err', text: L.vieraStayOn }));
     c.appendChild(vieraServiceBox(L, vi));
     if (REPO) c.appendChild(h('p', null, h('a', { href: 'https://github.com/' + REPO + '/blob/main/docs/install/tv-viera.md',
       target: '_blank', rel: 'noopener noreferrer' }, L.vieraGuide)));
     return c;
+  }
+  /* The Viera web app is a separate release file (<slug>-tv-viera.zip, vierawww.py): downloaded once on the first start,
+     or chosen here by hand on computers that cannot reach GitHub (raw bytes to /api/viera_upload, checked by its stamp). */
+  function vieraPackageBox(L, vi) {
+    var b = h('div', { 'class': 'note' }, h('p', { text: L.vieraWwwDownload(vi.package) }));
+    var inp = h('input', { type: 'file', accept: '.zip,application/zip', hidden: true });
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      if (f.size > 40 * 1024 * 1024) { err = t().errors.too_large + ' (40 MB)'; render(); return; }
+      busy = L.vieraPkgLoading; render();
+      post('viera_upload', f, 'application/octet-stream').then(function () { busy = ''; render(); });
+    });
+    b.appendChild(h('p', { 'class': 'muted', text: L.vieraPkgText(vi.package) }));
+    b.appendChild(h('div', null,
+      h('button', { 'class': 'secondary', disabled: !!busy, onclick: function () { inp.click(); } }, L.vieraPkgChoose),
+      vi.releasePage ? h('a', { href: vi.releasePage, target: '_blank', rel: 'noopener noreferrer' }, L.vieraPkgPage) : null, inp));
+    return b;
   }
   /* Autostart on boot for the Viera service (ports 53/80 -> root): we generate the unit + config and show the sudo
      command, we never install a root service silently (see vieraservice.py). */

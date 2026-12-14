@@ -5,7 +5,7 @@
  * P7: zwei Ausgaben – app/app.js (lesbar, mit dev/-Modulen; dev.py serve liefert sie zum Debuggen) und app/app.min.js
  * (terser, ecma 5, ohne dev/-Module; geht ins TV-Paket). Beide durchlaufen dieselben Gates.
  *   node tools/build.js [--no-test] [--no-min] [--platform <id>] [--bench]
- * --bench (nur --platform apple): Mess-Bau nach dist/apple/<marke>-bench/ – app.min.js MIT dev/-Modulen (Messlauf src/dev/bench.js),
+ * --bench (--platform apple; tv-viera nur mit dev/-Modulen): Mess-Bau nach dist/apple/<marke>-bench/ – app.min.js MIT dev/-Modulen (Messlauf src/dev/bench.js),
  * dazu platforms/apple/bench/ (Demo-Daten, In-App-Messung) und, falls vorhanden, das Demo-Paket dist/apple-demo/ (make-pack.js).
  * Nie im normalen Paket; Ablauf: docs/research/apple/09-perf.md, platforms/apple/tools/perf.sh.
  * --platform (Standard samsung-orsay, tools/platform.js): Adapter-Module aus platforms/<id>/adapter/ direkt hinter
@@ -355,7 +355,7 @@ function build() {
   try { pid = plat.id(process.argv, process.env); pmods = plat.modules(pid); plat.unlisted(pid).forEach(function (f) { fail('Adapter-Datei nicht im Manifest: ' + f); }); }
   catch (e) { console.error('BUILD FEHLGESCHLAGEN:\n  - ' + e.message); process.exit(1); }
   var BENCH = process.argv.indexOf('--bench') >= 0;
-  if (BENCH && pid !== 'apple') { console.error('BUILD FEHLGESCHLAGEN:\n  - --bench gibt es nur mit --platform apple'); process.exit(1); }
+  if (BENCH && pid !== 'apple' && pid !== 'tv-viera') { console.error('BUILD FEHLGESCHLAGEN:\n  - --bench gibt es nur mit --platform apple oder tv-viera'); process.exit(1); }
   if (pid !== plat.DEFAULT) { OUT = path.join(ROOT, 'dist', pid, (brand ? brand.id : 'public') + (BENCH ? '-bench' : '')); fs.mkdirSync(OUT, { recursive: true }); }
   console.log('Plattform: ' + pid + (pid !== plat.DEFAULT ? ' -> ' + path.relative(ROOT, OUT) + '/' : ''));
   var ext = extensions(brand);
@@ -447,7 +447,7 @@ function build() {
     fs.writeFileSync(path.join(OUT, 'all-grid.svg'), TOKENS.allGridSvg() + '\n');
     ['app.js', 'local.json', 'setup.json', 'helper.json'].forEach(function (f) { fs.rmSync(path.join(OUT, f), { force: true }); });
     ['bench', 'demo'].forEach(function (d) { fs.rmSync(path.join(OUT, d), { recursive: true, force: true }); });
-    if (BENCH) n += benchPackage();
+    if (BENCH && pid === 'apple') n += benchPackage();   // tv-viera: nur dev/-Module (Messlauf 9,8,x per Fernbedienung, Log ueber sys.log)
     if (errors.length) { console.error('BUILD FEHLGESCHLAGEN:\n  - ' + errors.join('\n  - ')); process.exit(1); }
     console.log('Paket ' + path.relative(ROOT, OUT) + '/: index.html, app.min.js, loader/ (' + n + ' Skripte), Bilder');
   }

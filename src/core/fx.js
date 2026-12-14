@@ -26,7 +26,9 @@
       rm = !!on;
       if (typeof document !== 'undefined' && document.body) N.util.cls(document.body, 'rm', rm);
     },
-    /* Skalierung des Rings: bei reduzierter Bewegung ohne scale */
-    scale: function (s) { return rm ? '' : ' scale(' + s + ')'; }
+    /* Skalierung des Rings: immer wie die Karte (.card.is-focus scale 1.08 gilt auch bei reduzierter Bewegung, dort nur ohne
+     * Uebergang). Frueher ohne scale bei .rm -> Ring kleiner als die vergroesserte Karte, deren Ecken ragten heraus
+     * (TV-Test Panasonic 14.12.2026, wo "Weniger Animationen" Standard ist). */
+    scale: function (s) { return ' scale(' + s + ')'; }
   };
 })(N);

@@ -105,8 +105,24 @@ weiter.
    plex.tv** ein – nie am Fernseher. Hast du mehrere Server, wähl den gewünschten aus.
 4. **Die Adresse des Fernsehers eintragen** (`<TV-IP>`). Du findest sie am Fernseher unter **Menü › Netzwerk ›
    Netzwerkstatus**; sie sieht aus wie vier Zahlen mit Punkten. Der Helfer antwortet nur diesem einen Fernseher.
-5. Der Helfer **baut jetzt Neolume für den Fernseher** und zeigt **seine eigene Adresse** im Netz an – das ist dein
-   `<HELPER-IP>`. **Schreib sie dir auf**, du brauchst sie am Fernseher im nächsten Schritt. Lass den Helfer laufen.
+5. Drück **Viera-Dienst starten**. Beim ersten Mal **lädt der Helfer einmalig das Viera-Paket** – die Datei
+   `neolume-tv-viera.zip` mit Neolume für den Fernseher, ein paar MB – von der Release-Seite von Neolume auf GitHub und
+   prüft es mit der Prüfsummen-Datei der Veröffentlichung (`SHA256SUMS`). Es ist ein eigener Download, weil nur
+   Panasonic-Nutzer es brauchen. Danach startet der Helfer und zeigt **seine eigene Adresse** im Netz an (*Am Fernseher
+   als DNS-Server eintragen*) – das ist dein `<HELPER-IP>`. **Schreib sie dir auf**, du brauchst sie am Fernseher im
+   nächsten Schritt. Lass den Helfer laufen.
+
+> 💡 **Kein Internet an diesem Computer oder GitHub gesperrt?** Dann lädst du das Paket selbst:
+> 1. Öffne auf einem anderen Gerät die [Release-Seite von Neolume](https://github.com/itsab1989/neolume/releases), nimm
+>    die Veröffentlichung mit **derselben Version** wie dein Helfer und lade die Datei **`neolume-tv-viera.zip`** herunter
+>    (unter *Assets*). Hol sie auf den Computer, zum Beispiel per USB-Stick.
+> 2. Drück in der Karte **Panasonic Viera** des Helfers auf **Viera-Paket selbst auswählen …** und wähl die Datei aus.
+> 3. Der Helfer prüft, ob das Paket zu seiner Version passt, entpackt es und zeigt seine SHA-256-Prüfsumme. Wenn du
+>    magst, vergleich sie mit der Zeile für `neolume-tv-viera.zip` in der Datei `SHA256SUMS` derselben Veröffentlichung.
+>    Dann drück wie in Schritt 5 **Viera-Dienst starten**.
+>
+> Ein Paket einer anderen Version wird abgelehnt; die Meldung nennt beide Versionen – lade dann das Paket, das zu deinem
+> Helfer passt.
 
 > 💡 **Tipp:** Gib dem Helfer-Computer in deinem Router eine feste Adresse („DHCP-Reservierung“), damit sich `<HELPER-IP>`
 > nach einem Neustart nicht ändert. Ändert sie sich doch einmal, wiederhol einfach
@@ -226,6 +242,13 @@ immer nur **Tasten, die wirklich funktionieren** (siehe den Hinweis unter der Ta
 ### Eine Taste tut nichts
 - Schau in die **Hinweisleiste** unten: Nur die dort gezeigten Tasten tun auf diesem Bildschirm etwas. `INFO`, `OPTION`
   und `EXIT` erreichen die App nie ([Abschnitt 6](#6-die-fernbedienung-benutzen)).
+
+### Der Helfer meldet, dass sich das Viera-Paket nicht laden ließ
+- Der Computer hat GitHub nicht erreicht (kein Internet, eine Firewall oder ein Proxy), oder die Veröffentlichung hat das
+  Paket noch nicht. Versuch es später erneut oder lade es selbst mit **Viera-Paket selbst auswählen …** (siehe den Tipp in
+  [Abschnitt 3](#3-den-helfer-auf-dem-computer-einrichten)).
+- „Stimmt nicht mit ihrer Prüfsumme überein“: Der Download war beschädigt oder verändert und wurde verworfen. Versuch es
+  einfach noch einmal.
 
 ### Die Adressen wiederfinden
 - `<TV-IP>` und das Testergebnis: **Menü › Netzwerk › Netzwerkstatus** am Fernseher.

@@ -19,6 +19,8 @@
   var U = N.util;
   function Ring(parent) {
     this.parent = parent; this.els = {}; this.wr = {}; this.list = [];
+    var C = N.platform && N.platform.caps, B = typeof document !== 'undefined' && document.body;   // caps.ringFit 'round' (CSS am body)
+    if (C && B && C.ringFit === 'round') U.cls(B, 'img-round', true);
     this.shape = 'land'; this.on = false; this.x = -1; this.y = -1; this.t = ''; this.g = 0; this.gen = 0;
     this.el = this._mk('land');                     // erste Form; alle Huellen starten verborgen (.off) bis to()
   }

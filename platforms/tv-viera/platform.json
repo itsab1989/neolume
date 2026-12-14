@@ -36,7 +36,7 @@
   },
   "status": "experimental",
   "lastTested": {
-    "version": "1.0.27",
+    "version": "1.0.28",
     "date": "2026-12-14",
     "model": "Panasonic TX-32DS600E (Viera, 2016 line, firmware 3.040)",
     "testPlan": "smoke"

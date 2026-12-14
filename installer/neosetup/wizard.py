@@ -8,7 +8,7 @@ import uuid
 
 from . import brand
 from . import helper as helpermod
-from . import ext, netutil, package, service, settings, viera, vieraservice
+from . import ext, netutil, package, service, settings, viera, vieraservice, vierawww
 from .lanserver import LanServer, SYNC_PORT, UPDATE_PORT, port_in_use, sync_files, update_files
 from .plextv import PlexError, PlexTV, build_profiles
 
@@ -27,7 +27,7 @@ class Wizard(object):
                  gdm=netutil.gdm_discover, lan_ip=netutil.own_lan_ip, sync_port=SYNC_PORT, update_port=UPDATE_PORT,
                  settings_file=None, helper_file=None, helper_fetch=None, service_ctx=None,
                  ssdp=netutil.ssdp_discover, viera_www=None, viera_factory=viera.VieraServer,
-                 viera_store_file=None, viera_upstream=None):
+                 viera_store_file=None, viera_upstream=None, viera_fetch=None, viera_embedded=None, viera_repo=None):
         prefs = prefs or {}
         self.base_loader = base_loader          # callable -> list of (name, bytes) (release package entries)
         self.settings_file = settings_file
@@ -62,7 +62,12 @@ class Wizard(object):
         # Panasonic Viera capability (experimental, viera.py): runs while the program is open; survives finish() like the
         # in-process helper (it keeps its OWN copy of setup.json), stopped on shutdown()/quit.
         self.ssdp = ssdp
-        self.viera_www = viera_www              # explicit built dir; None -> dist/tv-viera/<brand> next to this checkout
+        self.viera_www = viera_www              # explicit built dir; None -> resolved by _viera_www_dir (vierawww.py)
+        self.viera_fetch = viera_fetch          # download function (tests: fake); None -> vierawww.urllib_fetch
+        self.viera_embedded = viera_embedded    # callable -> payload/viera.zip bytes or None; None -> vierawww.embedded
+        self.viera_repo = viera_repo            # repo checkout with dist/tv-viera/<brand>; None -> the one this file is in
+        self._viera_has_embedded = None         # cached: does this build embed payload/viera.zip?
+        self.viera_package = None               # last installed package (manual or download): version + SHA-256 for the page
         self.viera_factory = viera_factory
         self.viera_store_file = viera_store_file
         self.viera_upstream = viera_upstream
@@ -455,11 +460,75 @@ class Wizard(object):
         if not self.update.files: self.update.stop()
 
     # ---------- Panasonic Viera (experimental): viera.py engine wired to the signed-in state ----------
-    def _viera_www_dir(self):
-        """The built tv-viera web app for this brand: dist/tv-viera/<brand> in the repo checkout (override: viera_www)."""
-        if self.viera_www: return self.viera_www
-        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    def _viera_dev_dir(self):
+        root = self.viera_repo or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         return os.path.join(root, 'dist', 'tv-viera', brand.CURRENT['id'])
+
+    def _viera_settings_dir(self):
+        return self._viera_ctx().settings_dir()
+
+    def _viera_keep(self):
+        """Unpacked folders that must survive a cleanup: the one a prepared root daemon serves from (its config "www")
+        and the one the running in-process service uses."""
+        keep = []
+        try:
+            cfg = vieraservice.read_config(vieraservice.config_path(self._viera_ctx()))
+            if cfg: keep.append(cfg['www'])
+        except Exception:
+            pass
+        if self.viera and self.viera.running and getattr(self, '_viera_running_www', None): keep.append(self._viera_running_www)
+        return keep
+
+    def _viera_embedded_bytes(self):
+        data = (self.viera_embedded or vierawww.embedded)()
+        self._viera_has_embedded = bool(data)
+        return data
+
+    def _viera_local_dir(self):
+        """Web app folder available without unpacking or network: explicit viera_www -> dist/tv-viera/<brand> of a repo
+        checkout (development) -> an unpacked copy for this version in the settings folder. None if there is none."""
+        if self.viera_www: return self.viera_www
+        dev = self._viera_dev_dir()
+        if os.path.isfile(os.path.join(dev, 'index.html')): return dev
+        mine = vierawww.version_dir(self._viera_settings_dir())
+        if vierawww.ready(mine): return mine
+        return None
+
+    def _viera_www_dir(self, fetch=False):
+        """The built Viera web app for this brand and version (order in vierawww.py): local folder -> embedded
+        payload/viera.zip (unpacked once) -> with fetch=True the release download (only when an action needs it, never at
+        program start). Raises StepError (no_build, or the download/package error) when nothing is available."""
+        d = self._viera_local_dir()
+        if d: return d
+        sd = self._viera_settings_dir()
+        try:
+            data = self._viera_embedded_bytes()
+            if data:
+                try:
+                    return vierawww.install(data, sd, self._viera_keep())['dir']
+                except vierawww.WwwError:
+                    pass                        # stale embedded package (other version/brand): try the download
+            if not fetch: raise StepError('no_build')
+            info = vierawww.download(sd, self.viera_fetch, self._viera_keep())
+        except vierawww.WwwError as e:
+            raise StepError(e.code, e.detail)
+        except OSError as e:                    # settings folder not writable etc.
+            raise StepError('viera_disk', str(e)[:120])
+        self.viera_package = {'version': info['version'], 'sha256': info['sha256'], 'source': 'download'}
+        return info['dir']
+
+    def viera_upload(self, data):
+        """A package the user picked in the page (computers that cannot reach GitHub): checked by its stamp (version +
+        brand), unpacked like a download. The SHA-256 is shown so it can be compared with SHA256SUMS of the release."""
+        if not isinstance(data, (bytes, bytearray)) or not data: raise StepError('bad_input')
+        try:
+            info = vierawww.install(bytes(data), self._viera_settings_dir(), self._viera_keep())
+        except vierawww.WwwError as e:
+            raise StepError(e.code, e.detail)
+        except OSError as e:
+            raise StepError('viera_disk', str(e)[:120])
+        self.viera_package = {'version': info['version'], 'sha256': info['sha256'], 'source': 'manual'}
+        return dict(self.viera_package, files=info['files'])
 
     def _viera_has_profiles(self):
         return any(p.get('include') and p.get('token') and p.get('kind') in ('owner', 'home') for p in self.profiles)
@@ -520,10 +589,10 @@ class Wizard(object):
         if self.viera and self.viera.running: return self.viera_state()
         setup_text = self.viera_setup_text()                   # raises no_server / no_profiles
         if not self.viera_tv: raise StepError('no_tv')
-        www = self._viera_www_dir()
-        if not os.path.isfile(os.path.join(www, 'index.html')): raise StepError('no_build', www)
         own = self._viera_own_ip()
         if not own: raise StepError('no_lan_ip')
+        www = self._viera_www_dir(fetch=True)                  # may load the release package once (vierawww.py)
+        if not os.path.isfile(os.path.join(www, 'index.html')): raise StepError('no_build')
         upstream = self.viera_upstream or netutil.upstream_dns() or own
         store = self.viera_store_file or os.path.join(settings.settings_dir(), 'viera-store.json')
         srv = self.viera_factory(www, setup_text, brand.CURRENT['id'], list(self.viera_tv), own, upstream, store)
@@ -533,6 +602,7 @@ class Wizard(object):
             busy = getattr(e, 'errno', 0) in (48, 98, 10048) or port_in_use(80)
             raise StepError('port_busy' if busy else 'port_denied', '53/80')
         self.viera = srv
+        self._viera_running_www = www
         return self.viera_state()
 
     def viera_stop(self):
@@ -548,19 +618,29 @@ class Wizard(object):
             return vieraservice.remove(ctx)
         if not vieraservice.status(ctx)['supported']: raise StepError('viera_unsupported')
         if not self.viera_tv: raise StepError('no_tv')
-        www = self._viera_www_dir()
-        if not os.path.isfile(os.path.join(www, 'index.html')): raise StepError('no_build', www)
         own = self._viera_own_ip()
         if not own: raise StepError('no_lan_ip')
+        setup_text = self.viera_setup_text()                   # raises no_server / no_profiles before any download
+        www = self._viera_www_dir(fetch=True)                  # the root daemon serves from this folder
+        if not os.path.isfile(os.path.join(www, 'index.html')): raise StepError('no_build')
         cfg = {'tvIps': list(self.viera_tv), 'www': www, 'ownIp': own,
                'upstream': self.viera_upstream or netutil.upstream_dns() or own,
-               'brand': brand.CURRENT['id'], 'setupText': self.viera_setup_text()}
+               'brand': brand.CURRENT['id'], 'setupText': setup_text}
         return vieraservice.prepare(ctx, cfg)
 
     def viera_state(self):
         """Page state for the Viera panel (never tokens): configured?, running?, TV + discovered addresses, own LAN IP,
-        whether the built dir is present, and the autostart (service) state with its sudo commands."""
-        www = self._viera_www_dir()
+        where the web app comes from (www: ready = available here, embedded = unpacked from this program on first start,
+        download = loaded once from the release on first start; the page then also offers the manual package), and the
+        autostart (service) state with its sudo commands. Never downloads anything itself."""
+        try: www = self._viera_local_dir()
+        except Exception: www = None
+        if www: src = 'ready'
+        else:
+            if self._viera_has_embedded is None:
+                try: self._viera_embedded_bytes()
+                except Exception: self._viera_has_embedded = False
+            src = 'embedded' if self._viera_has_embedded else 'download'
         try: svc = vieraservice.status(self._viera_ctx())
         except Exception: svc = {'os': service.platform_key(), 'supported': False, 'prepared': False, 'installed': False, 'error': True}
         return {'experimental': True, 'host': viera.VIERA_HOST,
@@ -568,7 +648,8 @@ class Wizard(object):
                 'running': bool(self.viera and self.viera.running),
                 'tv': list(self.viera_tv), 'discovered': list(self.viera_discovered),
                 'ownIp': self._viera_own_ip(),
-                'build': os.path.isfile(os.path.join(www, 'index.html')), 'buildDir': www,
+                'build': src != 'download', 'buildDir': www or '', 'www': src,
+                'package': vierawww.zip_name(), 'releasePage': vierawww.release_page(), 'lastPackage': self.viera_package,
                 'service': svc}
 
     def finish(self):

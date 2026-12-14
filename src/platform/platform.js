@@ -56,6 +56,8 @@
       saverFx: '',             // Standard-Uebergang des Bildschirmschoners des Geraets ('' = 'fade' wie bisher). Langsame Geraete
                                // (Panasonic Viera) setzen 'cut' (sofortiger Bildwechsel, keine Animation, ruckelt nie); das Profil
                                // kann in den Einstellungen jeden Uebergang waehlen (SPEC A12)
+      ringFit: '',             // '' = wie bisher | 'round' = Kartenbilder selbst gerundet (Engines, die Bilder nicht an der gerundeten
+                               // Karte beschneiden – sonst liefen eckige Bildecken in den Fokus-Ring; Panasonic Viera, TV-Test 14.12.2026)
       reduceMotion: false,     // Standard fuer "Weniger Animationen". true = langsame Geraete (z. B. Panasonic Viera im Web-Container
                                // mit 1080p ohne GPU-Ebenen): Zoom-/Gleiteffekte aus Standard, ruhiger Bildschirmschoner; das Profil
                                // kann es weiter abschalten (N.fx.setReduced, SPEC A19). false = wie bisher (alle anderen Geraete)
@@ -168,6 +170,7 @@
     if (['ok', 'details'].indexOf(c.cardTap) < 0) e.push('caps.cardTap muss ok|details sein');
     if (['tv', 'fast'].indexOf(c.images) < 0) e.push('caps.images muss tv|fast sein');
     if (typeof c.saverFx !== 'string') e.push('caps.saverFx muss ein String sein');
+    if (['', 'round'].indexOf(c.ringFit) < 0) e.push("caps.ringFit muss '' oder 'round' sein");
     if (typeof c.screen.flex !== 'boolean') e.push('caps.screen.flex muss true/false sein');
     else if (c.screen.flex) {
       // w/h = Mindestgroesse der logischen Flaeche (Querformat 1280x720; Hochformat spaeter schmaler, Nr. 16)

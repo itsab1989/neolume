@@ -98,8 +98,24 @@ background.
    the TV. If you have more than one server, choose the one you want.
 4. **Enter the TV's address** (`<TV-IP>`). You can read it on the TV under **Menu › Network › Network Status**
    (Menü › Netzwerk › Netzwerkstatus); it looks like four numbers with dots. The helper only answers to this one TV.
-5. The helper now **builds Neolume for the TV** and shows **its own address** on your network – this is your
-   `<HELPER-IP>`. **Write it down**; you need it on the TV in the next step. Leave the helper running.
+5. Press **Start Viera service**. The first time, the helper **downloads the Viera package once** – the file
+   `neolume-tv-viera.zip` with Neolume for the TV, a few MB – from the Neolume release page on GitHub and checks it
+   against the release's checksum file (`SHA256SUMS`). It is a separate download because only people who use a
+   Panasonic TV need it. After that, the helper starts and shows **its own address** on your network (*Enter this as the
+   DNS server on the TV*) – this is your `<HELPER-IP>`. **Write it down**; you need it on the TV in the next step. Leave
+   the helper running.
+
+> 💡 **No internet on this computer, or GitHub blocked?** Load the package by hand instead:
+> 1. On another device, open the [Neolume releases page](https://github.com/itsab1989/neolume/releases), pick the
+>    release with the **same version** as your helper, and download the file **`neolume-tv-viera.zip`** (under
+>    *Assets*). Bring it over to the computer, for example on a USB stick.
+> 2. In the helper's **Panasonic Viera** card, press **Choose the Viera package yourself …** and select the file.
+> 3. The helper checks that the package matches its version, unpacks it and shows its SHA-256 checksum. If you like,
+>    compare it with the line for `neolume-tv-viera.zip` in the file `SHA256SUMS` of the same release. Then press
+>    **Start Viera service** as in step 5.
+>
+> A package of another version is refused with a message that names both versions – then download the one that
+> matches your helper.
 
 > 💡 **Tip:** give the helper computer a fixed address in your router ("DHCP reservation"), so `<HELPER-IP>` does not
 > change after a restart. If it ever does change, just repeat [section 4](#4-point-the-tv-at-the-helper-dns) with the new
@@ -215,6 +231,12 @@ actually work** on this TV (see the note below the table).
 ### A button does nothing
 - Check the **hint bar** at the bottom: only the buttons shown there do something on that screen. `INFO`, `OPTION` and
   `EXIT` never reach the app ([section 6](#6-using-the-remote)).
+
+### The helper says the Viera package could not be loaded
+- The computer could not reach GitHub (no internet, a firewall or a proxy), or the release does not have the package yet.
+  Try again later, or load it by hand with **Choose the Viera package yourself …** (see the tip in
+  [section 3](#3-set-up-the-helper-on-your-computer)).
+- "Does not match its checksum": the download was damaged or altered and was thrown away. Simply try again.
 
 ### Finding the addresses again
 - `<TV-IP>` and the test result: **Menu › Network › Network Status** on the TV.

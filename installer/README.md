@@ -286,7 +286,7 @@ A 401 from the PMS for a profile token → the app shows "run setup on the compu
 ```
 installer/
   plexneo_setup.py        launcher (adds installer/ to sys.path)
-  build.py                build: payload, .pyz, PyInstaller binary, SHA256SUMS (see BUILD.md)
+  build.py                build: payload, .pyz, PyInstaller binary, SHA256SUMS, viera-zip (see BUILD.md)
   smoke_test.py           start a built artifact, load page + embedded app, quit
   BUILD.md                how releases are built (GitHub Actions, Docker, APP_SLUG)
   Dockerfile, docker-compose.yml, .dockerignore   helper-only image for a NAS
@@ -300,7 +300,9 @@ installer/
     lanserver.py          sync (port 80) + update (32499) servers: allow-list, LAN-only, lock to first TV
     helper.py             optional helper on port 32499: fixed TV routes -> fixed plex.tv URLs (allow-list), store (0600), rate limit
     settings.py           optional settings file without tokens (folder overridable with PLEXNEO_SETUP_DIR)
-    payload/app.zip       embedded TV app + payload/brand.json (built by build.py payload; git-ignored)
+    viera.py, vieraservice.py   experimental Panasonic Viera service (DNS :53 + web :80) and its root autostart
+    vierawww.py           Viera web app: repo dist/ -> unpacked copy -> payload/viera.zip -> release download (SHA256SUMS)
+    payload/app.zip       embedded TV app + payload/brand.json (built by build.py payload; git-ignored); optional viera.zip
 ```
 
 Run from the checkout: `python3 installer/plexneo_setup.py` (needs `npm run build` first; uses `app/app.min.js`).

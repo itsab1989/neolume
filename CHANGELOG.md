@@ -5,6 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.28] - 2026-12-14
+
+### Added
+- **The helper now brings the Panasonic Viera app along by itself.** In 1.0.27 the downloaded helper could not start the
+  Viera path yet, because the TV part was missing from the download. It is now its own small file on each release page
+  (`neolume-tv-viera.zip`, about 2 MB), so only people who use the Viera route ever load it: the helper fetches it once the
+  first time you press **Start**, and checks it against the release's `SHA256SUMS` before using it. If the computer cannot
+  reach GitHub, download the file yourself and choose it in the helper with **Choose the Viera package yourself …** – the
+  guide (`docs/install/tv-viera.md`) shows both ways.
+
+### Fixed
+- **The focus frame fits the selected cover again when "Fewer animations" is on.** The cover still grew a little when
+  selected, but the frame around it did not, so the frame looked too small and the cover's corners poked out. Now the frame
+  grows with the cover, just without the animation. This was most visible on Panasonic Viera TVs (where "Fewer animations"
+  is on by default), but affected every TV with that setting.
+- **Rounded covers on Panasonic Viera.** That TV's browser engine does not round off the pictures inside the covers, so
+  their sharp corners ran into the frame. The covers there now get rounded corners themselves and look the same as on
+  every other TV.
+
+If the frame around your covers finally sits right, you're welcome to buy me a coffee on
+[Ko-fi](https://ko-fi.com/itsab1989) – entirely optional. ☕
+
 ## [1.0.27] - 2026-12-14
 
 ### Added

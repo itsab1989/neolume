@@ -73,6 +73,12 @@ jobs:
       - run: npm ci
       - name: Build the TV app (gates + minified release build)
         run: npm run build
+      # Panasonic Viera web app: only where its source is part of the repo (the helper then ships it built in). Elsewhere the
+      # helper downloads <slug>-tv-viera.zip from the release when someone uses the Viera route (attached by the maintainer).
+      - name: Viera web app (if its source is in this repo)
+        env:
+          PN_BRAND: ${{ steps.brand.outputs.brand }}
+        run: if [ -f platforms/tv-viera/build-www.sh ]; then sh platforms/tv-viera/build-www.sh; else echo "no Viera source - the helper downloads it"; fi
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -95,6 +101,7 @@ jobs:
           path: |
             installer/neosetup/payload/app.zip
             installer/neosetup/payload/brand.json
+            installer/neosetup/payload/viera.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v5
         with:

@@ -47,6 +47,9 @@ body { color: @c.text-1@; font-family: @ty.family@;
 .frw { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: @z.ring@; -webkit-transform: translate3d(0,0,0); }
 .frw.off { opacity: 0; }
 .frw.off .focus-ring { -webkit-transition: none; }
+/* caps.ringFit 'round' (Panasonic Viera, TV-Test 14.12.2026): die alte Engine schneidet das Bild einer Karte mit transform trotz
+ * overflow:hidden nicht rund – eckige Bildecken liefen in den Ring. Bilder selbst gerundet, Ring + Abstand wie ueberall. */
+.img-round .card img { border-radius: @r.sm@; }
 
 .pg { position: absolute; left: 0; top: 0; width: @l.screen-w@; height: @l.screen-h@;
   -webkit-transform: translate3d(0,0,0); -webkit-transition: -webkit-transform @mo.base@ @mo.ease@; }

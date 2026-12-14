@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build the distributable setup program (see installer/BUILD.md). Used by .github/workflows/release-setup.yml and locally.
 
-    python3 installer/build.py payload            app/ + loader/ -> installer/neosetup/payload/app.zip + brand.json (needs `npm run build`)
+    python3 installer/build.py payload            app/ + loader/ -> installer/neosetup/payload/app.zip + brand.json (needs `npm run build`);
+                                                  plus payload/viera.zip if dist/tv-viera/<brand> exists
+    python3 installer/build.py viera-zip          dist/tv-viera/<brand> -> dist-setup/<slug>-tv-viera.zip (separate release file)
     python3 installer/build.py pyz                -> dist-setup/<slug>-setup.pyz (any OS with Python 3.8+)
     python3 installer/build.py exe                -> dist-setup/<slug>-setup-<os>-<cpu>[.exe|.zip] (PyInstaller, this OS/CPU only)
     python3 installer/build.py sums               -> dist-setup/SHA256SUMS
@@ -34,6 +36,7 @@ PKG = os.path.join(HERE, 'neosetup')
 PAYLOAD_DIR = os.path.join(PKG, 'payload')
 PAYLOAD = os.path.join(PAYLOAD_DIR, 'app.zip')              # TV app package (brand-specific name inside the TV sync)
 PAYLOAD_BRAND = os.path.join(PAYLOAD_DIR, 'brand.json')     # brand the payload was built with
+PAYLOAD_VIERA = os.path.join(PAYLOAD_DIR, 'viera.zip')      # optional: Viera web app (else the helper downloads it)
 APP_SLUG = None                                             # set by select_brand()
 SLUG_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,40}$')
 
@@ -136,6 +139,84 @@ def build_payload():
         json.dump({k: brand.CURRENT[k] for k in ('id',) + brand.KEYS}, f, indent=1)
     print('brand %s (%s, package %s)' % (brand.CURRENT['id'], brand.name(), brand.package_name()))
     print('payload %s (%d KB, app %s)' % (os.path.relpath(PAYLOAD, ROOT), len(data) // 1024, package.app_version(entries)))
+    build_payload_viera()
+
+
+def helper_version():
+    with open(os.path.join(PKG, '__init__.py'), encoding='utf-8') as f:     # read again: stamp_version may have changed it
+        return re.search(r"VERSION = '([^']*)'", f.read()).group(1)
+
+
+def viera_src(bid):
+    return os.path.join(ROOT, 'dist', 'tv-viera', bid)
+
+
+def viera_zip_bytes(src, bid, version, root=None):
+    """The Viera web app folder as a deterministic zip (sorted, fixed timestamps, no links) plus viera-build.json, the
+    stamp the helper checks (neosetup/vierawww.py). Refuses values from local.json like the app payload."""
+    entries = []
+    for d, dirs, files in os.walk(src):
+        dirs.sort()
+        for n in sorted(files):
+            p = os.path.join(d, n)
+            rel = os.path.relpath(p, src).replace(os.sep, '/')
+            if os.path.islink(p): sys.exit('viera: link not allowed in %s: %s' % (src, rel))
+            if rel == 'viera-build.json' or n == '.DS_Store': continue
+            with open(p, 'rb') as f: entries.append((rel, f.read()))
+    for d, dirs, files in os.walk(src):
+        for n in dirs:
+            if os.path.islink(os.path.join(d, n)): sys.exit('viera: link not allowed in %s: %s' % (src, n))
+    if not any(n == 'index.html' for n, _ in entries): sys.exit('viera: %s has no index.html' % src)
+    leak = local_values_in(payload_texts(entries), root)
+    if leak: sys.exit('the Viera web app contains values from local.json (%s) - build it without local.json for a release' % ', '.join(leak))
+    stamp = json.dumps({'kind': 'plexneo-viera-www', 'schema': 1, 'version': version, 'brand': bid}, indent=1).encode('utf-8')
+    entries.append(('viera-build.json', stamp))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+        for n, data in sorted(entries):
+            info = zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0))
+            info.external_attr = 0o100644 << 16
+            z.writestr(info, data, zipfile.ZIP_DEFLATED)
+    return buf.getvalue()
+
+
+def viera_zip_name():
+    return '%s-tv-viera.zip' % APP_SLUG
+
+
+def _viera_hint(bid):
+    return 'build it first: PN_BRAND=%s sh platforms/tv-viera/build-www.sh' % bid
+
+
+def build_viera_zip(out):
+    """Separate release file <slug>-tv-viera.zip (attached to the release by the maintainer, listed in SHA256SUMS)."""
+    from neosetup import brand
+    bid = brand.CURRENT['id']
+    src = viera_src(bid)
+    if not os.path.isfile(os.path.join(src, 'index.html')):
+        sys.exit('dist/tv-viera/%s is missing - %s' % (bid, _viera_hint(bid)))
+    data = viera_zip_bytes(src, bid, helper_version())
+    os.makedirs(out, exist_ok=True)
+    dst = os.path.join(out, viera_zip_name())
+    with open(dst, 'wb') as f: f.write(data)
+    print('viera %s (%d KB, version %s, brand %s)' % (dst, len(data) // 1024, helper_version(), bid))
+    return dst
+
+
+def build_payload_viera():
+    """Embed the Viera web app as payload/viera.zip when dist/tv-viera/<brand> exists (private/repo builds); otherwise
+    remove a stale one - the helper then downloads <slug>-tv-viera.zip from the release when someone uses Viera."""
+    from neosetup import brand
+    bid = brand.CURRENT['id']
+    src = viera_src(bid)
+    if os.path.isfile(os.path.join(src, 'index.html')):
+        data = viera_zip_bytes(src, bid, helper_version())
+        with open(PAYLOAD_VIERA, 'wb') as f: f.write(data)
+        print('payload %s (%d KB, Viera web app embedded)' % (os.path.relpath(PAYLOAD_VIERA, ROOT), len(data) // 1024))
+    else:
+        if os.path.exists(PAYLOAD_VIERA): os.remove(PAYLOAD_VIERA)
+        print('no Viera web app embedded (dist/tv-viera/%s missing): the helper downloads %s from the release when needed'
+              % (bid, viera_zip_name()))
 
 
 def _need_payload():
@@ -148,6 +229,13 @@ def _need_payload():
     want = {k: brand.CURRENT[k] for k in ('id',) + brand.KEYS}
     if pb != json.loads(json.dumps(want)):
         sys.exit('payload is stale (built for another brand profile): run "python3 installer/build.py payload" first')
+    if os.path.isfile(PAYLOAD_VIERA):     # an embedded Viera app of another version/brand would be refused at runtime
+        try:
+            with zipfile.ZipFile(PAYLOAD_VIERA) as z: st = json.loads(z.read('viera-build.json').decode('utf-8'))
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+            st = {}
+        if st.get('version') != helper_version() or st.get('brand') != brand.CURRENT['id']:
+            sys.exit('payload/viera.zip is stale (other version or brand): run "python3 installer/build.py payload" again')
 
 
 def build_pyz(out):
@@ -197,13 +285,14 @@ def build_exe(out):
             '--hidden-import', 'neosetup.helper', '--hidden-import', 'neosetup.service', '--hidden-import', 'neosetup.background',
             '--hidden-import', 'neosetup.tray', '--hidden-import', 'ctypes.wintypes', '--paths', HERE,
             os.path.join(HERE, 'plexneo_setup.py')]
+    if os.path.isfile(PAYLOAD_VIERA):     # optional; the public build has none (the helper downloads it when needed)
+        args[-1:-1] = ['--add-data', '%s%sneosetup/payload' % (PAYLOAD_VIERA, sep)]
     ext_dir = os.path.join(PKG, 'private')
     if os.path.isdir(ext_dir):           # optional extensions of an edition (neosetup/ext.py); the public tree has none
         args[-1:-1] = ['--add-data', '%s%sneosetup/private' % (ext_dir, sep), '--collect-submodules', 'neosetup.private']
     if sys.platform == 'win32':
         from neosetup import brand
-        with open(os.path.join(PKG, '__init__.py'), encoding='utf-8') as f:     # read again: stamp_version may have changed it
-            version = re.search(r"VERSION = '([^']*)'", f.read()).group(1)
+        version = helper_version()
         vf = os.path.join(work, 'version.txt')
         with open(vf, 'w', encoding='utf-8') as f: f.write(win_version_info(brand.CURRENT, version))
         ico = os.path.join(work, 'app.ico')        # the helper's app icon: Startup apps, firewall prompt, Explorer
@@ -245,7 +334,7 @@ def write_sums(out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=('payload', 'pyz', 'exe', 'sums', 'all', 'target', 'name', 'slug', 'brand', 'stamp'))
+    ap.add_argument('what', choices=('payload', 'pyz', 'exe', 'sums', 'all', 'target', 'name', 'slug', 'brand', 'stamp', 'viera-zip'))
     ap.add_argument('--brand', help='brand profile from brand/ (default: see brand/README.md)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'dist-setup'))
     ap.add_argument('--version', help='stamp this version into neosetup/__init__.py first (e.g. from the git tag)')
@@ -258,6 +347,7 @@ def main(argv=None):
     if a.what == 'slug': print(APP_SLUG); return 0
     if a.version: stamp_version(a.version)
     if a.what in ('payload', 'all'): build_payload()
+    if a.what == 'viera-zip': build_viera_zip(a.out)
     if a.what in ('pyz', 'all'): build_pyz(a.out)
     if a.what in ('exe', 'all'): build_exe(a.out)
     if a.what in ('sums', 'all'): write_sums(a.out)

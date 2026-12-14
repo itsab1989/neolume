@@ -165,7 +165,7 @@ Für diese Fernseher gibt es einen fertigen Download:
 |---|---|---|---|---|---|---|
 | **Android TV / Google TV** | Fernseher und Streaming-Boxen mit Android TV oder Google TV (z. B. TCL 32S5K) | [android-tv.apk](https://github.com/itsab1989/neolume/releases/latest) | [Deutsch](docs/install/android-tv.de.md) · [Englisch](docs/install/android-tv.md) | Plex | 1.0.19 (2026-11-06, TCL 32S5K (Google TV, Android 11, 1 GB RAM)) | ✅ vom Entwickler an einem echten Gerät getestet |
 | **Samsung Smart TV 2014 (Orsay)** | H-Serie 2014 (z. B. UE48H8000, UE40H6400)<br>HU-Serie 2014, 4K (z. B. UE55HU7500) | [Einrichtungsprogramm](#download) für deinen Computer, enthält die TV-App | [Deutsch](docs/INSTALL.de.md) · [Englisch](docs/INSTALL.md) | Plex | 1.0.19 (2026-11-06, UE48H8000) | ✅ vom Entwickler an einem echten Gerät getestet |
-| **Panasonic Viera (2015–2016, wiederbelebt)** | Ältere Panasonic-Viera-TVs mit abgeschalteten App-Servern (z. B. TX-xxDS600) | – | [Deutsch](docs/install/tv-viera.de.md) · [Englisch](docs/install/tv-viera.md) | Plex | 1.0.27 (2026-12-14, Panasonic TX-32DS600E (Viera, 2016 line, firmware 3.040)) | 🧪 im Versuch – noch kein Download |
+| **Panasonic Viera (2015–2016, wiederbelebt)** | Ältere Panasonic-Viera-TVs mit abgeschalteten App-Servern (z. B. TX-xxDS600) | – | [Deutsch](docs/install/tv-viera.de.md) · [Englisch](docs/install/tv-viera.md) | Plex | 1.0.28 (2026-12-14, Panasonic TX-32DS600E (Viera, 2016 line, firmware 3.040)) | 🧪 im Versuch – noch kein Download |
 
 **Weitere Geräte** (eigene App für den Computer):
 
