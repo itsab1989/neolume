@@ -200,8 +200,9 @@ class Autostart(unittest.TestCase):
         self.assertFalse(st['installed'])                       # the system copy is only made by the sudo command
         self.assertTrue(st['systemPath'].endswith('.plist'))
         self.assertIn('launchctl bootstrap system', st['commands']['install'])
-        # the config holds the tokens and must be owner-only
-        self.assertEqual(oct(os.stat(st['configPath']).st_mode & 0o777), '0o600')
+        # the config holds the tokens and must be owner-only (POSIX; Windows has no chmod(0600) equivalent)
+        if os.name != 'nt':
+            self.assertEqual(oct(os.stat(st['configPath']).st_mode & 0o777), '0o600')
         back = vieraservice.read_config(st['configPath'])
         self.assertEqual(back['tvIps'], ['192.168.1.50'])
         self.assertIn('SECRET-TOKEN', back['setupText'])

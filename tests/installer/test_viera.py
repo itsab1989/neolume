@@ -71,7 +71,8 @@ class Store(unittest.TestCase):
     def test_persists(self):
         viera.VieraStore(self.path, SETUP).write('k.json', 'v')
         self.assertEqual(viera.VieraStore(self.path, SETUP).read('k.json'), 'v')
-        self.assertEqual(oct(os.stat(self.path).st_mode & 0o777), '0o600')
+        if os.name != 'nt':   # POSIX owner-only mode; Windows has no chmod(0600) equivalent
+            self.assertEqual(oct(os.stat(self.path).st_mode & 0o777), '0o600')
 
 
 class Bridge(unittest.TestCase):
