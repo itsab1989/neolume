@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="Neolume – moderner Client für Plex Media Server auf Samsung Smart TVs von 2014" width="900">
+  <img src="docs/assets/banner.png" alt="Neolume – moderner Client für Plex Media Server auf Fernsehern, die sonst keinen guten mehr bekommen" width="900">
 </p>
 
 <p align="center">
-  <strong>Dein Samsung Smart TV von 2014 spielt deine Plex-Bibliothek wieder ab – schnell und modern.</strong>
+  <strong>Dein Fernseher spielt deine Plex-Bibliothek wieder ab – schnell und modern: Samsung Smart TVs von 2014, Android TV / Google TV, ältere Panasonic Viera (im Versuch) und der Mac.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/itsab1989/neolume/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/itsab1989/neolume?color=2ec4b6&label=release"></a>
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_neolume-downloads.json">
-  <img alt="Plattform" src="https://img.shields.io/badge/TV-Samsung%202014%20(Orsay)-2a9d8f">
+  <img alt="Plattformen" src="https://img.shields.io/badge/TV-Samsung%202014%20%C2%B7%20Android%20TV%20%C2%B7%20Panasonic%20Viera-2a9d8f">
   <a href="LICENSE"><img alt="Lizenz" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 

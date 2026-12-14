@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Social preview of Neolume (website og:image; GitHub: Settings -> Social preview).
+       PNG: rsvg-convert -w 1200 og-image.svg -o og-image.png -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1F2226"/><stop offset="1" stop-color="#0B0C0E"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.68" r="0.5">
+      <stop offset="0" stop-color="#2EC4B6" stop-opacity="0.15"/><stop offset="1" stop-color="#2EC4B6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A3F45"/><stop offset="1" stop-color="#23262A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g transform="translate(72,72) scale(0.118)">
+    <defs><linearGradient id="icbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2E33"/><stop offset="1" stop-color="#121316"/></linearGradient></defs>
+    <rect x="0" y="0" width="1220" height="1000" rx="150" fill="url(#icbg)"/>
+    <rect x="236" y="280" width="290" height="436" rx="34" fill="#2A2E33"/>
+    <rect x="566" y="196" width="388" height="584" rx="44" fill="url(#card)"/>
+    <rect x="534" y="164" width="452" height="648" rx="72" fill="none" stroke="#2EC4B6" stroke-width="32"/>
+    <path d="M704 404 L704 572 L846 488 Z" fill="#F2F2F2" stroke="#F2F2F2" stroke-width="26" stroke-linejoin="round"/>
+  </g>
+  <text x="240" y="140" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="700" fill="#F2F2F2" letter-spacing="-1.5">Neo<tspan fill="#2EC4B6">lume</tspan></text>
+  <text x="242" y="188" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="500" fill="#D5D8DC">A modern client for Plex Media Server</text>
+  <text x="242" y="224" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="500" fill="#D5D8DC">on Samsung, Android TV, Viera &amp; Mac</text>
+  <g opacity="0.92">
+    <rect x="700" y="370" width="120" height="180" rx="12" fill="#24272B"/>
+    <rect x="1020" y="370" width="120" height="180" rx="12" fill="#24272B"/>
+    <rect x="1160" y="370" width="120" height="180" rx="12" fill="#1C1E21"/>
+    <rect x="840" y="350" width="150" height="220" rx="14" fill="url(#card)"/>
+    <rect x="828" y="338" width="174" height="244" rx="22" fill="none" stroke="#2EC4B6" stroke-width="6"/>
+    <path d="M898 432 L898 488 L946 460 Z" fill="#F2F2F2" stroke="#F2F2F2" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="700" y="556" width="120" height="6" rx="3" fill="#3A3F45"/>
+    <rect x="700" y="556" width="70" height="6" rx="3" fill="#2EC4B6"/>
+  </g>
+  <text x="72" y="584" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#858B92">Unofficial · Not affiliated with Plex, Inc. · Free &amp; open source</text>
+</svg>

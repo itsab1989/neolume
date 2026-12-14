@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="Neolume – a modern client for Plex Media Server on 2014 Samsung Smart TVs" width="900">
+  <img src="docs/assets/banner.png" alt="Neolume – a modern client for Plex Media Server on TVs that no longer get a good one" width="900">
 </p>
 
 <p align="center">
-  <strong>Give your 2014 Samsung Smart TV a fast, modern way to watch your Plex library again.</strong>
+  <strong>Give your TV a fast, modern way to watch your Plex library again – 2014 Samsung Smart TVs, Android TV / Google TV, older Panasonic Viera sets (experimental) and the Mac.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/itsab1989/neolume/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/itsab1989/neolume?color=2ec4b6&label=release"></a>
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_neolume-downloads.json">
-  <img alt="Platform" src="https://img.shields.io/badge/TV-Samsung%202014%20(Orsay)-2a9d8f">
+  <img alt="Platforms" src="https://img.shields.io/badge/TV-Samsung%202014%20%C2%B7%20Android%20TV%20%C2%B7%20Panasonic%20Viera-2a9d8f">
   <img alt="Setup program" src="https://img.shields.io/badge/setup-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux%20%C2%B7%20Docker-6c757d">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
