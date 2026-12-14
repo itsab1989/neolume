@@ -104,7 +104,12 @@ class Unpack(unittest.TestCase):
         self.assertEqual(self.code(bad.getvalue()).code, 'viera_pkg_bad')
 
     def test_unsafe_entries(self):
-        for n in ('../evil.js', '/abs.js', 'a/../../b', 'loader\\x.js', 'C:/x.js', 'a//b', './x'):
+        names = ['../evil.js', '/abs.js', 'a/../../b', 'C:/x.js', 'a//b', './x', '..\\evil.js', 'a\\..\\..\\b']
+        # On Windows zipfile itself turns '\\' into '/' (writing AND reading), so 'loader\\x.js' becomes the harmless
+        # 'loader/x.js' there (inside the target folder) - only elsewhere is the raw backslash name refused. The '..\\'
+        # variants above are refused everywhere (they become '../' on Windows).
+        if os.name != 'nt': names.append('loader\\x.js')
+        for n in names:
             self.assertEqual(self.code(pkg(raw=[(n, b'x')])).code, 'unsafe_entry', n)
         link = zipfile.ZipInfo('loader/link')
         link.external_attr = (0o120777 << 16)
@@ -395,6 +400,7 @@ class BuildVieraZip(unittest.TestCase):
 
     def test_command_refuses_missing_dist(self):
         old, old_brand = build.viera_src, dict(brand.CURRENT)
+        env_slug = os.environ.pop('APP_SLUG', None)   # CI sets APP_SLUG for its own brand; it would override --brand here
         try:
             build.viera_src = lambda bid: os.path.join(self.dir, 'nope')
             with self.assertRaises(SystemExit) as c: build.main(['viera-zip', '--brand', 'public', '--out', self.dir])
@@ -403,6 +409,7 @@ class BuildVieraZip(unittest.TestCase):
             build.main(['viera-zip', '--brand', 'public', '--out', os.path.join(self.dir, 'out')])
             self.assertEqual(os.listdir(os.path.join(self.dir, 'out')), ['neolume-tv-viera.zip'])
         finally:
+            if env_slug is not None: os.environ['APP_SLUG'] = env_slug
             build.viera_src = old
             brand.CURRENT.clear(); brand.CURRENT.update(old_brand)
 
